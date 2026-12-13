@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <!-- BULLETPROOF AUTH GUARD & BFCACHE SECURITY -->
+    <script>
+        (function() {
+            function enforceAuth() {
+                try {
+                    var raw = localStorage.getItem("currentUser") || localStorage.getItem("intraWorldUser");
+                    if (!raw) {
+                        document.documentElement.style.display = "none";
+                        window.location.replace("index.html");
+                        return false;
+                    }
+                    var u = JSON.parse(raw);
+                    if (!u || !u.email) {
+                        localStorage.clear();
+                        sessionStorage.clear();
+                        document.documentElement.style.display = "none";
+                        window.location.replace("index.html");
+                        return false;
+                    }
+                    return true;
+                } catch(e) {
+                    localStorage.clear();
+                    sessionStorage.clear();
+                    document.documentElement.style.display = "none";
+                    window.location.replace("index.html");
+                    return false;
+                }
+            }
+            if (!enforceAuth()) {
+                if (document.documentElement) document.documentElement.style.display = "none";
+            }
+            window.addEventListener("pageshow", function(event) {
+                enforceAuth();
+            });
+        })();
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>Account Settings - Intra World</title>
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="stylesheet" href="css/bg-theme.css">
+
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Poppins', sans-serif; }
+        body { 
+            display: flex; 
+            flex-direction: column; 
+            min-height: 100vh; 
+            background: #f8fafc;
+            color: #0f172a; 
+            padding-top: 100px;
+        }
+
+        /* ===== FLOATING NAVBAR CONTAINER ===== */
+        .nav-container {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            width: auto;
+            max-width: 95%;
+        }
+
+        .floating-navbar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(128, 0, 32, 0.18);
+            padding: 8px 12px;
+            border-radius: 50px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
+        }
+
+        .nav-links { display: flex; align-items: center; gap: 6px; }
+
+        .nav-links a { 
+            display: flex; 
+            align-items: center; 
+            gap: 8px; 
+            padding: 10px 18px; 
+            border-radius: 25px; 
+            color: #475569; 
+            text-decoration: none; 
+            font-size: 14px; 
+            font-weight: 500; 
+            white-space: nowrap; 
+            transition: all 0.2s ease; 
+        }
+
+        .nav-links a:hover { color: #800020; background: rgba(128, 0, 32, 0.08); }
+
+        .nav-links a.active { 
+            color: #ffffff; 
+            background: #800020; 
+            font-weight: 700;
+            box-shadow: 0 4px 12px rgba(128, 0, 32, 0.25);
+            border: none;
+        }
+
+        .nav-links a.logout { 
+            color: #ef4444; 
+            background: rgba(239, 68, 68, 0.08);
+            margin-left: 6px; 
+        }
+
+        .nav-links a.logout:hover { background: #ef4444; color: #ffffff; }
+
+        /* Main Content Layout */
+        .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+        .content { flex: 1; padding: 35px; width: 100%; max-width: 900px; margin: 0 auto; overflow-y: auto; }
+
+        .settings-header {
+            margin-bottom: 24px;
+        }
+
+        .settings-header h2 {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .settings-header p {
+            font-size: 14px;
+            color: #64748b;
+            margin-top: 4px;
+        }
+
+        .card { 
+            background: #ffffff; 
+            border: 1px solid #e2e8f0; 
+            border-top: 3px solid #800020;
+            padding: 26px; 
+            border-radius: 16px; 
+            margin-bottom: 24px; 
+            width: 100%; 
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
+        }
+
+        .card-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 6px;
+        }
+
+        .card-subtitle {
+            font-size: 13px;
+            color: #64748b;
+            margin-bottom: 20px;
+        }
+
+        /* Profile DP Container */
+        .profile-dp-section {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            flex-wrap: wrap;
+        }
+
+        .dp-wrapper {
+            position: relative;
+            width: 105px;
+            height: 105px;
+            border-radius: 50%;
+            border: 3px solid #800020;
+            background: #f8fafc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .dp-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .dp-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .btn {
+            background: #800020;
+            color: #ffffff;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: 0.2s ease;
+            width: fit-content;
+            box-shadow: 0 4px 12px rgba(128, 0, 32, 0.2);
+        }
+
+        .btn:hover { background: #630517; box-shadow: 0 6px 16px rgba(128, 0, 32, 0.3); }
+        .btn-outline {
+            background: #ffffff;
+            color: #800020;
+            border: 1.5px solid #800020;
+            box-shadow: none;
+        }
+        .btn-outline:hover {
+            background: #800020;
+            color: #ffffff;
+        }
+        .btn-save {
+            background: #059669;
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(5, 150, 105, 0.25);
+        }
+        .btn-save:hover { background: #047857; }
+
+        /* Registration Data Grid */
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 18px;
+            margin-top: 10px;
+        }
+
+        .info-field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .info-field label {
+            font-size: 12px;
+            color: #800020;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+        }
+
+        .info-field input {
+            background: #ffffff;
+            border: 1.5px solid #cbd5e1;
+            color: #0f172a;
+            padding: 12px 14px;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .info-field input:focus {
+            border-color: #800020;
+            box-shadow: 0 0 0 3px rgba(128, 0, 32, 0.1);
+        }
+
+        .info-field input:disabled {
+            background: #f8fafc;
+            color: #64748b;
+            border-color: #e2e8f0;
+            cursor: not-allowed;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            width: fit-content;
+        }
+        .status-verified {
+            background: rgba(5, 150, 105, 0.1);
+            color: #059669;
+            border: 1px solid rgba(5, 150, 105, 0.3);
+        }
+        .status-pending {
+            background: rgba(128, 0, 32, 0.08);
+            color: #800020;
+            border: 1px solid rgba(128, 0, 32, 0.25);
+        }
+
+        .toast-msg {
+            display: none;
+            padding: 12px 18px;
+            border-radius: 8px;
+            font-size: 14px;
+            margin-top: 14px;
+            align-items: center;
+            gap: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .nav-container { width: 95%; top: 10px; }
+            .floating-navbar { padding: 6px 8px; }
+            .nav-links a { padding: 8px 12px; font-size: 13px; }
+            .nav-links a span { display: none; }
+            .content { padding: 20px 15px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- FLOATING NAVBAR -->
+    <div class="nav-container">
+        <header class="floating-navbar">
+            <nav class="nav-links">
+                <a href="dashboard.html"><i class="fa-solid fa-house"></i><span>Home</span></a>
+                <a href="connect.html"><i class="fa-solid fa-user-group"></i><span>Student Connect</span></a>
+                <a href="posts.html"><i class="fa-solid fa-newspaper"></i><span>Posts</span></a>
+                <a href="community.html"><i class="fa-solid fa-location-dot"></i><span>Community</span></a>
+                <a href="messages.html"><i class="fa-solid fa-comments"></i><span>Messages</span></a>
+                <a href="settings.html" class="active"><i class="fa-solid fa-gear"></i><span>Settings</span></a>
+                <a class="logout" id="logoutBtn" href="javascript:void(0);"><i class="fa-solid fa-right-from-bracket"></i><span>Logout</span></a>
+            </nav>
+        </header>
+    </div>
+
+    <!-- MAIN SETTINGS AREA -->
+    <main class="main">
+        <section class="content">
+
+            <div class="settings-header">
+                <h2><i class="fa-solid fa-sliders" style="color: #800020;"></i> Account Settings</h2>
+                <p>Manage your Data, View your profile, or Manage your account.</p>
+            </div>
+
+            <!-- PROFILE PHOTO (DP) CARD -->
+            <div class="card">
+                <div class="card-title">
+                    <i class="fa-solid fa-camera-retro" style="color: #800020;"></i> Profile Picture (DP)
+                </div>
+                <div class="card-subtitle">
+                    Upload a permanent profile photo. Stored securely and synced across all your devices.
+                </div>
+
+                <div class="profile-dp-section">
+                    <div class="dp-wrapper" onclick="document.getElementById('dpFileInput').click();" title="Click to choose photo">
+                        <img id="avatarPreview" class="dp-image" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23800020'><path d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 4c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm0 14c-2.03 0-3.8-.85-5.05-2.2.03-1.68 3.37-2.6 5.05-2.6s5.02.92 5.05 2.6C15.8 19.15 14.03 20 12 20z'/></svg>" alt="Student DP">
+                    </div>
+
+                    <div class="dp-actions">
+                        <label for="dpFileInput" class="btn btn-outline">
+                            <i class="fa-solid fa-cloud-arrow-up"></i> Choose New Photo
+                        </label>
+                        <input type="file" id="dpFileInput" accept="image/*" style="display: none;">
+
+                        <button id="saveDpBtn" class="btn btn-save" style="display: none;">
+                            <i class="fa-solid fa-circle-check"></i> Save Photo Permanently
+                        </button>
+                    </div>
+                </div>
+
+                <div id="dpToastMsg" class="toast-msg"></div>
+            </div>
+
+            <!-- PERSONAL REGISTRATION DATABASE VIEW -->
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+                    <div class="card-title" style="margin-bottom: 0;">
+                        <i class="fa-solid fa-id-card-clip" style="color: #800020;"></i> Personal User Record
+                    </div>
+                    <div style="display: flex; gap: 8px; align-items: center;">
+                        <button type="button" id="btnEditCredentials" class="btn btn-outline" style="padding: 7px 16px; border-radius: 8px; font-size: 12.5px;">
+                            <i class="fa-solid fa-pen-to-square"></i> Edit Credentials
+                        </button>
+                        <button type="button" id="btnSaveCredentials" class="btn" style="display: none; padding: 7px 16px; border-radius: 8px; font-size: 12.5px;">
+                            <i class="fa-solid fa-floppy-disk"></i> Save Changes
+                        </button>
+                        <button type="button" id="btnCancelEdit" class="btn" style="display: none; background: rgba(239, 68, 68, 0.1); color: #dc2626; border: 1px solid rgba(239, 68, 68, 0.3); padding: 7px 14px; border-radius: 8px; font-size: 12.5px;">
+                            Cancel
+                        </button>
+                    </div>
+                </div>
+
+                <div class="info-grid">
+                    <div class="info-field">
+                        <label><i class="fa-solid fa-user" style="color: #64748b; margin-right: 4px;"></i> Full Name</label>
+                        <input type="text" id="dbFullName" placeholder="Student Name" disabled>
+                    </div>
+
+                    <div class="info-field">
+                        <label><i class="fa-solid fa-venus-mars" style="color: #64748b; margin-right: 4px;"></i> Gender</label>
+                        <select id="dbGender" disabled style="background: #f8fafc; border: 1px solid #e2e8f0; color: #64748b; font-size: 14px; font-weight: 500; padding: 10px 14px; border-radius: 8px; width: 100%;">
+                            <option value="">Not Specified</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                            <option value="Prefer not to say">Prefer not to say</option>
+                        </select>
+                    </div>
+
+                    <div class="info-field">
+                        <label><i class="fa-solid fa-envelope" style="color: #64748b; margin-right: 4px;"></i> Email Address</label>
+                        <input type="email" id="dbEmail" placeholder="student@example.com" disabled readonly>
+                    </div>
+
+                    <div class="info-field">
+                        <label><i class="fa-solid fa-phone" style="color: #64748b; margin-right: 4px;"></i> Mobile Number</label>
+                        <input type="text" id="dbMobile" placeholder="Contact number" disabled readonly>
+                    </div>
+
+                    <div class="info-field">
+                        <label><i class="fa-solid fa-id-badge" style="color: #64748b; margin-right: 4px;"></i> Student Roll No / Reg ID</label>
+                        <input type="text" id="dbRegId" placeholder="Reg ID (e.g. 24CA018)" disabled>
+                    </div>
+
+                    <div class="info-field">
+                        <label><i class="fa-solid fa-graduation-cap" style="color: #64748b; margin-right: 4px;"></i> Enrolled Qualification</label>
+                        <input type="text" id="dbQualification" placeholder="Degree / Course (e.g. BCA, MCA)" disabled>
+                    </div>
+
+                    <div class="info-field">
+                        <label><i class="fa-solid fa-calendar-days" style="color: #64748b; margin-right: 4px;"></i> Passout Year / Batch</label>
+                        <input type="text" id="dbPassout" placeholder="e.g. 2024-2027" disabled>
+                    </div>
+
+                    <!-- Verified College Record Field -->
+                    <div class="info-field" style="grid-column: 1 / -1; background: rgba(128, 0, 32, 0.04); padding: 18px; border-radius: 14px; border: 1px solid rgba(128, 0, 32, 0.2);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                            <label style="color: #800020; font-weight: 600; display: flex; align-items: center; gap: 8px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px;">
+                                <i class="fa-solid fa-building-columns" style="font-size: 15px;"></i> College / University Name
+                            </label>
+                            <span id="collegeLockBadge" style="font-size: 11px; background: rgba(128, 0, 32, 0.08); color: #800020; border: 1px solid rgba(128, 0, 32, 0.25); padding: 3px 9px; border-radius: 12px; font-weight: 600;">
+                                <i class="fa-solid fa-id-badge"></i> Campus Affiliation
+                            </span>
+                        </div>
+                        <input type="text" id="dbCollege" placeholder="Enter College Name (e.g. SFGC, BMSIT)" disabled style="background: #f8fafc; border: 1px solid #e2e8f0; color: #0f172a; font-size: 15px; font-weight: 500; margin-top: 8px;">
+                    </div>
+
+                    <div class="info-field" style="grid-column: 1 / -1;">
+                        <label>Academic Membership Status</label>
+                        <div id="dbVerificationBadge" style="margin-top: 4px;">
+                            <span class="status-badge status-verified">
+                                <i class="fa-solid fa-circle-check"></i> Verified Member
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 22px; display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; border-top: 1px solid #e2e8f0; padding-top: 18px;">
+                    <div id="receiptSuccessAlert" style="font-size: 13px; color: #059669; display: none; align-items: center; gap: 8px;">
+                        <i class="fa-solid fa-circle-check"></i> <span id="receiptSuccessText">Academic record updated successfully!</span>
+                    </div>
+                    <button type="button" id="btnOpenReceiptModal" class="btn" style="padding: 11px 22px; border-radius: 10px; font-weight: 600; font-size: 14px; cursor: pointer;">
+                        <i class="fa-solid fa-file-invoice-dollar"></i> Add Degree / Update College via Fee Receipt
+                    </button>
+                </div>
+            </div>
+
+            <!-- DANGER ZONE / ACCOUNT DEACTIVATION CARD -->
+            <div class="card" style="border-color: rgba(239, 68, 68, 0.25); background: rgba(239, 68, 68, 0.04);">
+                <div class="card-title" style="color: #dc2626;">
+                    <i class="fa-solid fa-triangle-exclamation" style="color: #dc2626;"></i> Account Deactivation
+                </div>
+                <div class="card-subtitle">
+                    Permanently delete your verified student registration and remove your profile from the IntraWorld database.
+                </div>
+
+                <div>
+                    <button id="deactivateAccountBtn" class="btn" style="background: rgba(239, 68, 68, 0.1); color: #dc2626; border: 1px solid rgba(239, 68, 68, 0.3); padding: 11px 22px;">
+                        <i class="fa-solid fa-trash-can"></i> Deactivate & Delete Account
+                    </button>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- ADD DEGREE & COLLEGE VIA FEE RECEIPT MODAL -->
+    <div id="receiptModal" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(4px); z-index: 2000; align-items: center; justify-content: center; padding: 20px; overflow-y: auto;">
+        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-top: 4px solid #800020; border-radius: 16px; max-width: 540px; width: 100%; padding: 28px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
+                <div>
+                    <h3 style="color: #0f172a; font-size: 1.25rem; font-weight: 700; display: flex; align-items: center; gap: 10px;">
+                        <i class="fa-solid fa-graduation-cap" style="color: #800020;"></i> Add Verified Degree / College
+                    </h3>
+                    <p style="color: #64748b; font-size: 13px; margin-top: 4px;">
+                        Submit your new college fee receipt. IntraWorld will automatically append the course to your registration record (e.g. <code>BCA(SFGC), MCA(BMSIT)</code>).
+                    </p>
+                </div>
+                <button type="button" id="btnCloseReceiptModal" style="background: transparent; border: none; color: #64748b; font-size: 20px; cursor: pointer; padding: 4px 8px;" title="Close">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="receiptUploadForm" style="display: flex; flex-direction: column; gap: 16px;">
+                <div class="info-field">
+                    <label for="newCourseName" style="color: #800020; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">
+                        <i class="fa-solid fa-book-bookmark" style="margin-right: 4px;"></i> New Course / Degree
+                    </label>
+                    <input type="text" id="newCourseName" placeholder="e.g. MCA, M.Tech, MBA, M.Sc" required style="background: #ffffff; border: 1.5px solid #cbd5e1; color: #0f172a; padding: 12px 14px; border-radius: 8px; font-size: 14px; outline: none;">
+                </div>
+
+                <div class="info-field">
+                    <label for="newCollegeName" style="color: #800020; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">
+                        <i class="fa-solid fa-building-columns" style="margin-right: 4px;"></i> New College / University Name
+                    </label>
+                    <input type="text" id="newCollegeName" placeholder="e.g. BMS Institute of Technology (BMSIT)" required style="background: #ffffff; border: 1.5px solid #cbd5e1; color: #0f172a; padding: 12px 14px; border-radius: 8px; font-size: 14px; outline: none;">
+                </div>
+
+                <div class="info-field">
+                    <label for="newPassoutYear" style="color: #800020; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">
+                        <i class="fa-solid fa-calendar-check" style="margin-right: 4px;"></i> Expected Passout Batch / Year (Optional)
+                    </label>
+                    <input type="text" id="newPassoutYear" placeholder="e.g. 2026 or 2027" style="background: #ffffff; border: 1.5px solid #cbd5e1; color: #0f172a; padding: 12px 14px; border-radius: 8px; font-size: 14px; outline: none;">
+                </div>
+
+                <div class="info-field">
+                    <label style="color: #800020; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">
+                        <i class="fa-solid fa-file-invoice" style="margin-right: 4px;"></i> Official College Fee Receipt (PDF or Image)
+                    </label>
+                    <input type="file" id="receiptFileInput" accept="application/pdf,image/png,image/jpeg,image/webp" style="display: none;">
+                    <label for="receiptFileInput" class="btn btn-outline" style="cursor: pointer; width: 100%; justify-content: center; padding: 12px; border-style: dashed; border-width: 2px;">
+                        <i class="fa-solid fa-cloud-arrow-up"></i> Select Fee Receipt (Max 5MB)
+                    </label>
+                    <div id="receiptFileDetails" style="display: none; align-items: center; justify-content: space-between; background: #f8fafc; padding: 10px 14px; border-radius: 8px; border: 1px solid #e2e8f0; font-size: 13px; margin-top: 6px;">
+                        <div style="display: flex; align-items: center; gap: 8px; overflow: hidden;">
+                            <i class="fa-solid fa-file-circle-check" style="color: #059669;"></i>
+                            <span id="receiptFileName" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #0f172a;"></span>
+                        </div>
+                        <button type="button" id="btnRemoveReceiptFile" style="background: transparent; border: none; color: #dc2626; cursor: pointer; padding: 2px 6px;">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="receiptStatusMsg" style="display: none; padding: 10px 14px; border-radius: 8px; font-size: 13px; align-items: center; gap: 8px;"></div>
+
+                <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 10px;">
+                    <button type="button" id="btnCancelReceiptModal" class="btn" style="background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; padding: 10px 18px;">
+                        Cancel
+                    </button>
+                    <button type="submit" id="btnSubmitReceipt" class="btn" style="padding: 10px 22px; font-weight: 600;">
+                        <i class="fa-solid fa-shield-check"></i> Verify & Append Degree
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- CONFIRMATION MODAL -->
+    <div id="deactivateModal" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(4px); z-index: 2000; align-items: center; justify-content: center; padding: 20px;">
+        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-top: 4px solid #dc2626; border-radius: 16px; max-width: 480px; width: 100%; padding: 28px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15); text-align: center;">
+            <div style="width: 60px; height: 60px; border-radius: 50%; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px auto; font-size: 26px; color: #dc2626;">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 style="color: #0f172a; font-size: 1.3rem; margin-bottom: 8px; font-weight: 700;">Are you sure you want to delete?</h3>
+            <p style="color: #64748b; font-size: 0.92rem; line-height: 1.6; margin-bottom: 24px;">
+                This will permanently delete your student registration records, verified credentials, and avatar from the database. This action <strong>cannot be undone</strong>.
+            </p>
+            <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+                <button id="cancelDeactivateBtn" class="btn" style="background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; padding: 10px 20px;">
+                    <i class="fa-solid fa-xmark"></i> No, Cancel
+                </button>
+                <button id="confirmDeactivateBtn" class="btn" style="background: #dc2626; color: #ffffff; padding: 10px 22px;">
+                    <i class="fa-solid fa-trash-can"></i> Yes, Delete My Account
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="js/firebase-config.js"></script>
+    <script type="module" src="js/auth-check.js"></script>
+    <script type="module" src="js/settings.js?v=9.0"></script>
+</body>
+</html>

@@ -1,0 +1,139 @@
+# IntraWorld
+
+IntraWorld is a campus social network for students. Students register with their
+college ID card, post to a public feed or to their own college community, chat
+with classmates, and connect with peers from other colleges.
+
+The app is a static front end in `public/` (served with Firebase Hosting), an
+optional Express API in `api/`, and Firebase Cloud Functions in `functions/`.
+
+## Features
+
+- Student registration with ID card scanning (QR code or OCR), email/phone OTP,
+  and admin approval before login
+- Public campus feed and a separate feed for each college community
+- Direct messages with image/document attachments, replies, forwarding, and
+  delete-for-me / delete-for-everyone
+- Connection requests between students
+- Profile settings, including multiple degree records and a profile photo
+- Admin pages for approving or rejecting registrations and managing students
+- An AI-content score on posts, using Gemini or Sightengine when configured and
+  a small local heuristic otherwise
+
+## Tech stack
+
+- Vanilla HTML, CSS and JavaScript (ES modules)
+- Firebase Auth, Firestore, Storage, Hosting and Cloud Functions
+- Express on Node.js for the OTP and document-analysis endpoints
+- Tesseract.js, PDF.js and jsQR in the browser for ID card reading
+
+## Project structure
+
+```
+api/            Express server (email/SMS OTP, document analysis)
+docs/           Static report previews
+functions/      Firebase Cloud Functions (OTP, document verification)
+public/         Front end served by Firebase Hosting
+  js/           Page scripts
+  *.html        Pages
+firebase.json   Hosting and Firestore configuration
+firestore.rules Firestore security rules
+storage.rules   Storage security rules
+```
+
+## Getting started
+
+Requirements: Node.js 20 or newer, and a Firebase project (the front end uses
+the project `intraworld`).
+
+Install the backend dependencies:
+
+```bash
+npm install
+```
+
+Run the API locally:
+
+```bash
+npm start
+```
+
+The API listens on `http://localhost:3000` unless `PORT` is set. It expects the
+following environment variables (put them in `.env` or `IntraWorld.env`, never in
+the repository):
+
+```
+WEB3FORMS_ACCESS_KEY=
+TWOFACTOR_API_KEY=
+ID_ANALYZER_KEY=
+SIGHTENGINE_API_USER=
+SIGHTENGINE_API_SECRET=
+```
+
+The front end calls the API for SMS OTP and image analysis. Set `apiBaseUrl`
+in `public/js/app-config.js` to the deployed API origin (for example
+`https://intraworld-api.vercel.app`); leave it empty if the API is served from
+the same origin. No third-party API keys are needed in the browser.
+
+Serve the front end with any static server, for example:
+
+```bash
+npx firebase-tools serve --only hosting
+```
+
+or
+
+```bash
+npx serve public
+```
+
+Cloud Functions have their own package:
+
+```bash
+cd functions
+npm install
+npm run serve
+```
+
+## Deployment
+
+```bash
+firebase deploy --only hosting,firestore:rules,storage
+firebase deploy --only functions
+```
+
+The Express API can be deployed separately (for example on Vercel or any Node
+host).
+
+### Deploying from GitHub
+
+The repository already contains GitHub Actions workflows:
+
+- `firebase-hosting-merge.yml` deploys Hosting whenever `main` is updated.
+- `firebase-hosting-pull-request.yml` creates a preview channel for pull requests.
+- `firebase-rules.yml` deploys `firestore.rules` when the rules change on `main`.
+
+For them to work, add a repository secret named
+`FIREBASE_SERVICE_ACCOUNT_INTRAWORLD` with a service account key for the
+Firebase project (Firebase console, Project settings, Service accounts,
+Generate new private key). The workflows authenticate with that secret.
+
+The web app talks to Firestore directly from the browser through
+`public/firebase-config.js`, so hosting and database are connected by that
+config. No extra server is needed for the database.
+
+## Known limitations
+
+This project is still under active development:
+
+- Login currently stores the student session in `localStorage`, and parts of the
+  app still write to Firestore without a guaranteed Firebase Auth session.
+  Because of that, the Firestore rules are more permissive than they should be.
+- Some third-party API keys are present in the client-side code. They should be
+  moved behind the API and rotated before any public deployment.
+- The student profile collections currently store credentials in a form that
+  should be migrated to Firebase Auth as the single source of truth.
+
+## License
+
+MIT. See `LICENSE`.

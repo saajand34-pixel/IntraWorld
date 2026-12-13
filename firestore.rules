@@ -1,0 +1,113 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------------------------------------------------------------
+    // NOTE ON THE SECURITY MODEL
+    // The app currently signs students in client-side (localStorage)
+    // and writes to Firestore without a guaranteed Firebase Auth
+    // session, so per-user identity cannot be enforced in rules yet.
+    // These rules therefore validate payloads and lock down what can
+    // be locked down. A full fix requires migrating to Firebase Auth
+    // (see docs in the repo) and then replacing the open writes below.
+    // ---------------------------------------------------------------
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        request.auth.token.email == 'admin@intraworld.com' ||
+        request.auth.token.email == 'saajand34@gmail.com'
+      );
+    }
+
+    // System configuration is read-only for clients
+    match /system_config/{doc} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Campus feed: public read, validated creation, limited updates
+    match /posts/{postId} {
+      allow read: if true;
+      allow create: if request.resource.data.content is string
+        && request.resource.data.content.size() <= 5000
+        && request.resource.data.createdAt is string
+        && request.resource.data.authorEmail is string
+        && request.resource.data.authorEmail.size() <= 254;
+      allow update: if request.resource.data.diff(resource.data).affectedKeys()
+        .hasOnly(['likes', 'comments', 'views']);
+      allow delete: if isAdmin() || (isAuthenticated() && (
+        request.auth.uid == resource.data.uid ||
+        request.auth.token.email == resource.data.authorEmail
+      ));
+    }
+
+    // Peer-to-peer chat messages
+    match /chats/{chatId}/messages/{msgId} {
+      allow read: if true;
+      allow create: if request.resource.data.senderEmail is string
+        && request.resource.data.senderEmail.size() <= 254
+        && request.resource.data.receiverEmail is string
+        && request.resource.data.receiverEmail.size() <= 254
+        && (!('text' in request.resource.data) || (
+          request.resource.data.text is string &&
+          request.resource.data.text.size() <= 2000
+        ));
+      // Only delivery/read state and deletion markers may be updated
+      allow update: if request.resource.data.diff(resource.data).affectedKeys()
+        .hasOnly(['viewed', 'status', 'deletedFor', 'deletedForEveryone', 'text']);
+      allow delete: if isAdmin();
+    }
+
+    // Student networking requests
+    match /connection_requests/{reqId} {
+      allow read: if true;
+      allow create: if request.resource.data.fromEmail is string
+        && request.resource.data.fromEmail.size() <= 254
+        && request.resource.data.toEmail is string
+        && request.resource.data.toEmail.size() <= 254
+        && request.resource.data.status == 'pending';
+      allow update: if request.resource.data.diff(resource.data).affectedKeys()
+        .hasOnly(['status', 'acceptedAt', 'declinedAt']);
+      allow delete: if isAdmin();
+    }
+
+    // Legacy top-level connections collection
+    match /connections/{connId} {
+      allow read: if true;
+      allow create, update: if true;
+      allow delete: if isAdmin();
+    }
+
+    // Student profile collections
+    match /registrations/{regId} {
+      allow read: if true;
+      allow create, update: if true;
+      allow delete: if isAdmin();
+    }
+
+    match /students/{studId} {
+      allow read: if true;
+      allow create, update: if true;
+      allow delete: if isAdmin();
+    }
+
+    match /users/{userId} {
+      allow read: if true;
+      allow create, update: if true;
+      allow delete: if isAdmin();
+
+      // Connection graph written by connect.js
+      match /connections/{connId} {
+        allow read: if true;
+        allow create, update: if true;
+        allow delete: if isAdmin();
+      }
+    }
+
+    // Any collection not matched above is denied by default.
+  }
+}

@@ -1,0 +1,25 @@
+name: Deploy Firestore rules
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - firestore.rules
+      - .github/workflows/firebase-rules.yml
+  workflow_dispatch:
+
+jobs:
+  deploy_rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_INTRAWORLD }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Deploy Firestore security rules
+        run: npx --yes firebase-tools@latest deploy --only firestore:rules --project intraworld --non-interactive
