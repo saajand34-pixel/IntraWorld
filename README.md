@@ -133,6 +133,10 @@ This project is still under active development:
   moved behind the API and rotated before any public deployment.
 - The student profile collections currently store credentials in a form that
   should be migrated to Firebase Auth as the single source of truth.
+- Administrator sign-in uses Firebase Auth for `admin@intraworld.com`. Legacy
+  password hashes can be supplied locally in `public/js/admin-access.local.js`
+  (gitignored) while migrating; never commit that file. Rotate any credentials
+  that were previously stored in the client bundle.
 
 ## License
 

@@ -29,15 +29,10 @@ import {
 // FIREBASE CONFIG
 // ==========================================
 
-const firebaseConfig = {
-    apiKey: "AIzaSyATrNL8GcNhpLN9uSDQmmd0qNXh40JO4rA",
-    authDomain: "intraworld.firebaseapp.com",
-    projectId: "intraworld",
-    storageBucket: "intraworld.firebasestorage.app",
-    messagingSenderId: "547389253115",
-    appId: "1:547389253115:web:35bfdddadea59e298d175e",
-    measurementId: "G-LQ7MKELRT3"
-};
+const firebaseConfig = window.INTRAWORLD_FIREBASE_CONFIG;
+if (!firebaseConfig) {
+    throw new Error("Firebase configuration not loaded. Include js/firebase-config-data.js before this module.");
+}
 
 
 // ==========================================

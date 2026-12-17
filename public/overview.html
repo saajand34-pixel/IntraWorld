@@ -1,0 +1,1611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IntraWorld Overview — Project Presentation</title>
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="stylesheet" href="css/bg-theme.css">
+
+    <meta name="description" content="A scrollable project presentation of IntraWorld: the verified campus network. Problem, objectives, architecture, modules, security, testing and future scope.">
+
+    <!-- Fonts & Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* ================= DESIGN TOKENS ================= */
+        :root {
+            --maroon: #800020;
+            --maroon-hover: #630517;
+            --maroon-dark: #4a0310;
+            --maroon-soft: rgba(128, 0, 32, 0.07);
+            --maroon-line: rgba(128, 0, 32, 0.18);
+            --maroon-line-strong: rgba(128, 0, 32, 0.35);
+
+            --canvas: #f8fafc;
+            --surface: #ffffff;
+
+            --ink: #0f172a;
+            --body: #475569;
+            --muted: #64748b;
+            --dim: #94a3b8;
+            --line: #e2e8f0;
+
+            --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+            --shadow-md: 0 10px 30px rgba(15, 23, 42, 0.07);
+            --shadow-lg: 0 24px 60px rgba(74, 3, 16, 0.12);
+
+            --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+            --font-display: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html {
+            scroll-behavior: smooth;
+            scroll-padding-top: 90px;
+        }
+
+        body {
+            font-family: var(--font-body);
+            background: var(--canvas);
+            color: var(--body);
+            line-height: 1.65;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        a { color: inherit; }
+        img { max-width: 100%; display: block; }
+
+        /* ================= TOP BAR ================= */
+        .deck-topbar {
+            position: fixed;
+            top: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+            width: auto;
+            max-width: calc(100% - 32px);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            padding: 9px 12px 9px 18px;
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .deck-brand {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            text-decoration: none;
+            color: var(--maroon);
+            flex-shrink: 0;
+        }
+
+        .deck-brand img { width: 32px; height: 32px; object-fit: contain; }
+
+        .deck-brand span {
+            font-family: var(--font-display);
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .deck-topbar-label {
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--muted);
+            white-space: nowrap;
+        }
+
+        .deck-topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 9px 16px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: 700;
+            text-decoration: none;
+            border: 1.5px solid transparent;
+            white-space: nowrap;
+            transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .btn-primary {
+            background: var(--maroon);
+            color: #fff;
+            box-shadow: 0 6px 16px rgba(128, 0, 32, 0.2);
+        }
+
+        .btn-primary:hover { background: var(--maroon-hover); transform: translateY(-2px); }
+
+        .btn-ghost {
+            color: var(--maroon);
+            border-color: var(--maroon-line-strong);
+            background: transparent;
+        }
+
+        .btn-ghost:hover { background: var(--maroon-soft); transform: translateY(-2px); }
+
+        .btn-lg { padding: 13px 24px; font-size: 14px; }
+
+        /* ================= SIDE RAIL ================= */
+        .deck-rail {
+            position: fixed;
+            right: 24px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 90;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .rail-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 999px;
+            border: none;
+            padding: 0;
+            background: #cbd5e1;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+
+        .rail-dot:hover { background: var(--maroon-line-strong); }
+
+        .rail-dot.active {
+            height: 26px;
+            background: var(--maroon);
+        }
+
+        /* ================= DECK / SLIDES ================= */
+        .deck { padding-top: 86px; }
+
+        .slide {
+            min-height: 88vh;
+            display: flex;
+            align-items: center;
+            padding: 70px 28px;
+            position: relative;
+        }
+
+        .slide:nth-child(even) {
+            background: #ffffff;
+            border-top: 1px solid var(--line);
+            border-bottom: 1px solid var(--line);
+        }
+
+        .slide-inner {
+            width: 100%;
+            max-width: 1060px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .slide-num {
+            position: absolute;
+            top: -34px;
+            right: 0;
+            font-family: var(--font-display);
+            font-size: clamp(3.5rem, 8vw, 6rem);
+            font-weight: 800;
+            line-height: 1;
+            color: rgba(128, 0, 32, 0.07);
+            pointer-events: none;
+            user-select: none;
+        }
+
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 13px;
+            margin-bottom: 16px;
+            border-radius: 999px;
+            background: var(--maroon-soft);
+            border: 1px solid var(--maroon-line);
+            color: var(--maroon);
+            font-size: 10.5px;
+            font-weight: 800;
+            letter-spacing: 0.09em;
+            text-transform: uppercase;
+        }
+
+        .slide-title {
+            font-family: var(--font-display);
+            font-size: clamp(1.8rem, 4vw, 2.9rem);
+            line-height: 1.1;
+            letter-spacing: -0.03em;
+            color: var(--ink);
+            margin: 0 auto 14px;
+            max-width: 820px;
+            text-align: center;
+            text-wrap: balance;
+        }
+
+        .slide-lead {
+            font-size: 15.5px;
+            color: var(--muted);
+            max-width: 700px;
+            margin: 0 auto 34px;
+            text-align: center;
+            text-wrap: balance;
+        }
+
+        .slide-inner > .eyebrow {
+            display: flex;
+            width: fit-content;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        /* Only the slide header copy is centered; card, list and note text keeps a left-aligned reading edge */
+        .slide-inner > p { text-align: center; }
+
+        .note-strip span { text-align: left; line-height: 1.55; }
+
+        .text-maroon { color: var(--maroon); }
+
+        /* ================= TITLE SLIDE ================= */
+        .title-slide { text-align: center; }
+
+        /* Keep the opening slide tucked under the fixed top bar instead of
+           floating in the middle of a tall viewport */
+        @media screen {
+            #slide-1 {
+                min-height: 0;
+                align-items: flex-start;
+                padding-top: 18px;
+                padding-bottom: 48px;
+            }
+        }
+
+        .title-logo {
+            width: 300px;
+            height: 300px;
+            object-fit: contain;
+            /* Negative margins trim the transparent padding baked into the PNG */
+            margin: -34px auto -70px;
+            filter: drop-shadow(0 10px 24px rgba(128, 0, 32, 0.2));
+        }
+
+        .title-slide h1 {
+            font-family: var(--font-display);
+            font-size: clamp(3rem, 9vw, 6.2rem);
+            line-height: 0.95;
+            letter-spacing: -0.05em;
+            color: var(--ink);
+            margin-bottom: 18px;
+        }
+
+        .title-slide h1 span { color: var(--maroon); }
+
+        .title-sub {
+            font-size: clamp(1rem, 2vw, 1.25rem);
+            color: var(--muted);
+            max-width: 620px;
+            margin: 0 auto 14px;
+            text-wrap: balance;
+        }
+
+        .title-slide .eyebrow { margin-bottom: 8px; }
+
+        .title-slide h1 { margin-bottom: 6px; }
+
+        .title-chips {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 18px;
+        }
+
+        .title-chips span {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 7px 14px;
+            border-radius: 999px;
+            background: #fff;
+            border: 1px solid var(--line);
+            box-shadow: var(--shadow-sm);
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--body);
+        }
+
+        .title-chips i { color: var(--maroon); }
+
+        .scroll-hint {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--dim);
+        }
+
+        .scroll-hint i {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: 1px solid var(--line);
+            background: #fff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--maroon);
+            animation: nudge 1.8s ease-in-out infinite;
+        }
+
+        @keyframes nudge {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(4px); }
+        }
+
+        /* ================= CONTENT CARDS ================= */
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+        .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+
+        .card {
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            padding: 22px;
+            box-shadow: var(--shadow-sm);
+            transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-3px);
+            border-color: var(--maroon-line);
+            box-shadow: var(--shadow-md);
+        }
+
+        .card-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 11px;
+            background: var(--maroon-soft);
+            border: 1px solid var(--maroon-line);
+            color: var(--maroon);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            margin-bottom: 13px;
+        }
+
+        .card h3 {
+            font-family: var(--font-display);
+            font-size: 15.5px;
+            color: var(--ink);
+            margin-bottom: 6px;
+            letter-spacing: -0.01em;
+        }
+
+        .card p { font-size: 13px; line-height: 1.6; color: var(--muted); }
+
+        .card ul { list-style: none; display: grid; gap: 6px; margin-top: 11px; }
+
+        .card li {
+            display: flex;
+            gap: 7px;
+            align-items: flex-start;
+            font-size: 12px;
+            line-height: 1.5;
+            color: var(--body);
+        }
+
+        .card li i { color: #10b981; font-size: 10px; margin-top: 4px; }
+
+        .quote-card {
+            background: linear-gradient(135deg, var(--maroon-dark), var(--maroon));
+            color: #fff;
+            border-radius: 18px;
+            padding: 26px 28px;
+            font-size: 15px;
+            line-height: 1.6;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .quote-card small {
+            display: block;
+            margin-top: 10px;
+            font-size: 10.5px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: rgba(255, 255, 255, 0.65);
+            font-weight: 800;
+        }
+
+        /* ================= TEAM ================= */
+        .team-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+
+        .team-card {
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            padding: 24px 20px;
+            text-align: center;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .team-avatar {
+            width: 56px;
+            height: 56px;
+            border-radius: 15px;
+            margin: 0 auto 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, var(--maroon), #b13a55);
+            color: #fff;
+            font-family: var(--font-display);
+            font-size: 21px;
+            font-weight: 800;
+            box-shadow: 0 8px 18px rgba(128, 0, 32, 0.2);
+        }
+
+        .team-card h3 { font-family: var(--font-display); font-size: 15.5px; color: var(--ink); margin-bottom: 3px; }
+
+        .team-role {
+            display: block;
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--maroon);
+            margin-bottom: 9px;
+        }
+
+        .team-card p { font-size: 11.5px; color: var(--muted); margin-bottom: 12px; }
+
+        .team-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
+
+        .team-tags span {
+            font-size: 9.5px;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 999px;
+            background: var(--maroon-soft);
+            border: 1px solid var(--maroon-line);
+            color: var(--maroon);
+        }
+
+        /* ================= LANGUAGES / STACK ================= */
+        .stack-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+
+        .stack-block {
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            padding: 20px 22px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .stack-block h3 {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            font-family: var(--font-display);
+            font-size: 13.5px;
+            color: var(--ink);
+            margin-bottom: 12px;
+        }
+
+        .stack-block h3 i {
+            width: 30px;
+            height: 30px;
+            border-radius: 9px;
+            background: var(--maroon-soft);
+            border: 1px solid var(--maroon-line);
+            color: var(--maroon);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+        }
+
+        .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+        .chips span {
+            font-size: 10.5px;
+            font-weight: 700;
+            padding: 5px 10px;
+            border-radius: 999px;
+            background: #f8fafc;
+            border: 1px solid var(--line);
+            color: var(--body);
+        }
+
+        .chips span.hot {
+            background: var(--maroon-soft);
+            border-color: var(--maroon-line);
+            color: var(--maroon);
+        }
+
+        /* ================= AI MODELS ================= */
+        .ai-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+
+        .ai-card {
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            padding: 20px 22px;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            gap: 14px;
+            align-items: flex-start;
+        }
+
+        .ai-icon {
+            width: 42px;
+            height: 42px;
+            flex-shrink: 0;
+            border-radius: 11px;
+            background: var(--maroon-soft);
+            border: 1px solid var(--maroon-line);
+            color: var(--maroon);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+
+        .ai-card h3 { font-family: var(--font-display); font-size: 14.5px; color: var(--ink); margin-bottom: 3px; }
+
+        .ai-card .ai-role {
+            display: inline-block;
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--maroon);
+            background: var(--maroon-soft);
+            border: 1px solid var(--maroon-line);
+            padding: 2px 7px;
+            border-radius: 999px;
+            margin-bottom: 6px;
+        }
+
+        .ai-card p { font-size: 11.5px; color: var(--muted); }
+
+        .note-strip {
+            display: flex;
+            gap: 11px;
+            align-items: flex-start;
+            margin-top: 18px;
+            padding: 13px 16px;
+            border-radius: 12px;
+            background: var(--maroon-soft);
+            border: 1px dashed var(--maroon-line-strong);
+            font-size: 11.5px;
+            color: var(--body);
+        }
+
+        .note-strip i { color: var(--maroon); margin-top: 3px; }
+
+        /* ================= ARCHITECTURE ================= */
+        .arch { display: grid; gap: 14px; }
+
+        .arch-layer {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            padding: 18px 22px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .arch-layer-icon {
+            width: 44px;
+            height: 44px;
+            flex-shrink: 0;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--maroon-soft);
+            border: 1px solid var(--maroon-line);
+            color: var(--maroon);
+            font-size: 16px;
+        }
+
+        .arch-layer h3 { font-family: var(--font-display); font-size: 14.5px; color: var(--ink); margin-bottom: 2px; }
+
+        .arch-layer p { font-size: 11.5px; color: var(--muted); }
+
+        .arch-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-left: auto; }
+
+        .arch-tags span {
+            font-size: 9.5px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 999px;
+            background: #f8fafc;
+            border: 1px solid var(--line);
+            color: var(--muted);
+        }
+
+        .arch-connector {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            color: var(--dim);
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .arch-connector::before,
+        .arch-connector::after {
+            content: "";
+            height: 1px;
+            width: 60px;
+            background: var(--line);
+        }
+
+        /* ================= STEPS ================= */
+        .step-list { display: grid; gap: 14px; counter-reset: step; }
+
+        .step-row {
+            display: flex;
+            gap: 18px;
+            align-items: flex-start;
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            padding: 20px 22px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .step-badge {
+            width: 40px;
+            height: 40px;
+            flex-shrink: 0;
+            border-radius: 12px;
+            background: var(--maroon);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-display);
+            font-weight: 800;
+            font-size: 15px;
+            box-shadow: 0 6px 14px rgba(128, 0, 32, 0.2);
+        }
+
+        .step-row h3 { font-family: var(--font-display); font-size: 15px; color: var(--ink); margin-bottom: 3px; }
+
+        .step-row p { font-size: 12px; color: var(--muted); }
+
+        .step-row .step-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+
+        .step-row .step-tags span {
+            font-size: 9.5px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 999px;
+            background: var(--maroon-soft);
+            border: 1px solid var(--maroon-line);
+            color: var(--maroon);
+        }
+
+        /* ================= SECURITY PIPELINE ================= */
+        .pipeline { display: grid; gap: 10px; max-width: 760px; }
+
+        .pipeline-row {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 13px 18px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .pipeline-row i.pipe-icon {
+            width: 34px;
+            height: 34px;
+            flex-shrink: 0;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--maroon-soft);
+            border: 1px solid var(--maroon-line);
+            color: var(--maroon);
+            font-size: 12px;
+        }
+
+        .pipeline-row strong { display: block; font-size: 12.5px; color: var(--ink); }
+
+        .pipeline-row small { font-size: 10.5px; color: var(--muted); }
+
+        .pipe-state {
+            margin-left: auto;
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: #047857;
+            background: #ecfdf5;
+            border: 1px solid #a7f3d0;
+            padding: 3px 8px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        /* ================= STATS ================= */
+        .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 22px; }
+
+        .stat-tile {
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            padding: 22px 18px;
+            text-align: center;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .stat-tile strong {
+            display: block;
+            font-family: var(--font-display);
+            font-size: clamp(1.5rem, 3vw, 2.1rem);
+            line-height: 1.1;
+            color: var(--maroon);
+            margin-bottom: 5px;
+        }
+
+        .stat-tile span { font-size: 10.5px; font-weight: 700; color: var(--muted); line-height: 1.35; display: block; }
+
+        /* ================= SPLIT (LIMITS / FUTURE) ================= */
+        .split { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+
+        .split-block {
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .split-block h3 {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            font-family: var(--font-display);
+            font-size: 15px;
+            color: var(--ink);
+            margin-bottom: 12px;
+        }
+
+        .split-block h3 i { color: var(--maroon); font-size: 14px; }
+
+        .split-block ul { list-style: none; display: grid; gap: 8px; }
+
+        .split-block li {
+            position: relative;
+            padding-left: 17px;
+            font-size: 12px;
+            line-height: 1.5;
+            color: var(--body);
+        }
+
+        .split-block li i { position: absolute; left: 0; top: 5px; font-size: 10px; color: var(--maroon); }
+
+        /* ================= FINAL SLIDE ================= */
+        .final-slide { text-align: center; }
+
+        .final-slide .slide-title { margin-left: auto; margin-right: auto; }
+
+        .final-slide .slide-lead { margin-left: auto; margin-right: auto; }
+
+        .final-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+        .final-team {
+            margin-top: 34px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--dim);
+        }
+
+        /* ================= COUNTER ================= */
+        .deck-counter {
+            position: fixed;
+            right: 24px;
+            bottom: 22px;
+            z-index: 90;
+            display: inline-flex;
+            align-items: baseline;
+            gap: 4px;
+            padding: 7px 13px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.94);
+            border: 1px solid var(--line);
+            box-shadow: var(--shadow-sm);
+            font-family: var(--font-display);
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--muted);
+            backdrop-filter: blur(10px);
+        }
+
+        .deck-counter strong { color: var(--maroon); font-size: 14px; }
+
+        /* ================= RESPONSIVE ================= */
+        @media (max-width: 1024px) {
+            .deck-rail { display: none; }
+            .grid-3, .team-grid { grid-template-columns: repeat(2, 1fr); }
+            .stat-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (max-width: 760px) {
+            .deck-topbar-label { display: none; }
+            .slide { padding: 56px 18px; min-height: auto; }
+            .slide-num { top: -18px; }
+            .grid-3, .grid-2, .team-grid, .stack-grid, .ai-grid, .split { grid-template-columns: 1fr; }
+            .arch-tags { display: none; }
+            .deck-counter { right: 12px; bottom: 12px; }
+            .deck-topbar { top: 8px; width: calc(100% - 20px); padding: 7px 8px 7px 13px; }
+            .deck-topbar-actions .btn-ghost { display: none; }
+            .title-slide h1 { font-size: clamp(2.6rem, 14vw, 4rem); }
+            .slide { scroll-margin-top: 70px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            *, *::before, *::after {
+                animation-duration: 0.001ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.001ms !important;
+            }
+        }
+
+        /* ================= PRINT → PDF ================= */
+        @media print {
+            .deck-topbar, .deck-rail, .deck-counter, .scroll-hint { display: none !important; }
+            .deck { padding-top: 0; }
+            .slide {
+                min-height: auto;
+                padding: 28px 0;
+                page-break-after: always;
+                break-after: page;
+                border: none !important;
+                background: #fff !important;
+            }
+            .slide:last-child { page-break-after: auto; }
+            .slide-num { color: rgba(128, 0, 32, 0.12); }
+            .card, .team-card, .ai-card, .stack-block, .arch-layer, .step-row, .pipeline-row, .stat-tile, .split-block {
+                box-shadow: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ================= TOP BAR ================= -->
+    <header class="deck-topbar">
+        <div class="deck-topbar-label">Project Overview &bull; Presentation</div>
+        <div class="deck-topbar-actions">
+            <a href="index.html" class="btn btn-ghost"><i class="fa-solid fa-arrow-left"></i> Home</a>
+            <a href="register.html" class="btn btn-primary"><i class="fa-solid fa-graduation-cap"></i> Join</a>
+        </div>
+    </header>
+
+    <!-- ================= SIDE RAIL ================= -->
+    <aside class="deck-rail" id="deckRail" aria-label="Slides"></aside>
+
+    <main class="deck" id="deck">
+
+        <!-- ============ 1. TITLE ============ -->
+        <section class="slide" id="slide-1" data-title="Title">
+            <div class="slide-inner title-slide">
+                <img src="logo.png" alt="IntraWorld logo" class="title-logo">
+                <span class="eyebrow"><i class="fa-solid fa-award"></i> College Final Project &bull; 2026</span>
+                <h1>Intra<span>World</span></h1>
+                <p class="title-sub">The verified campus network for higher education &mdash; where every account is tied to a real college identity.</p>
+                <div class="title-chips">
+                    <span><i class="fa-solid fa-user"></i> Saajan D &bull; U18GG24S0228</span>
+                    <span><i class="fa-solid fa-user"></i> Jamwanth C &bull; U18GG24S0064</span>
+                    <span><i class="fa-solid fa-user"></i> Mandapati Vinil &bull; U18GG24S0020</span>
+                    <span><i class="fa-solid fa-graduation-cap"></i> BCA &bull; 5th Semester</span>
+                    <span><i class="fa-solid fa-user-tie"></i> Guide: Asst Prof Chirag D</span>
+                    <span><i class="fa-solid fa-building-columns"></i> Seshadripuram First Grade College</span>
+                </div>
+                <span class="scroll-hint"><i class="fa-solid fa-arrow-down"></i> Scroll or press &darr; to begin</span>
+            </div>
+        </section>
+
+        <!-- ============ 2. PROBLEM & MOTIVATION ============ -->
+        <section class="slide" id="slide-2" data-title="Problem & motivation">
+            <div class="slide-inner">
+                <div class="slide-num">02</div>
+                <span class="eyebrow"><i class="fa-solid fa-triangle-exclamation"></i> Problem statement &amp; motivation</span>
+                <h2 class="slide-title">Why existing platforms fall short on campus</h2>
+                <p class="slide-lead">General social networks are designed for reach, not for institutions. Students, faculty and colleges all pay the price.</p>
+
+                <div class="grid-3">
+                    <article class="card">
+                        <div class="card-icon"><i class="fa-solid fa-mask"></i></div>
+                        <h3>Anonymous trolls</h3>
+                        <p>No reliable identity behind accounts, so harassment and spam go unpunished.</p>
+                    </article>
+                    <article class="card">
+                        <div class="card-icon"><i class="fa-solid fa-user-slash"></i></div>
+                        <h3>Fake student accounts</h3>
+                        <p>Anyone can claim to be a student of any college with no verification at all.</p>
+                    </article>
+                    <article class="card">
+                        <div class="card-icon"><i class="fa-solid fa-scroll"></i></div>
+                        <h3>Scattered campus notices</h3>
+                        <p>Exam schedules, placements and events live in informal groups with no single trusted source.</p>
+                    </article>
+                    <article class="card">
+                        <div class="card-icon"><i class="fa-solid fa-robot"></i></div>
+                        <h3>AI-generated submissions</h3>
+                        <p>Project work and documentation can be machine-generated with no transparency.</p>
+                    </article>
+                    <article class="card">
+                        <div class="card-icon"><i class="fa-solid fa-unlock"></i></div>
+                        <h3>No institutional control</h3>
+                        <p>Colleges cannot moderate their own space or protect official announcements.</p>
+                    </article>
+                    <article class="card">
+                        <div class="card-icon"><i class="fa-solid fa-paper-plane"></i></div>
+                        <h3>Fragmented collaboration</h3>
+                        <p>Notes, PDFs and project files are spread across many external messaging apps.</p>
+                    </article>
+                </div>
+
+                <div class="note-strip" style="margin-top: 18px;">
+                    <i class="fa-solid fa-bullseye"></i>
+                    <span><strong>Motivation:</strong> campuses need a trusted, institution-aware space &mdash; not another open network where anyone can claim any identity.</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 3. OBJECTIVES & SCOPE ============ -->
+        <section class="slide" id="slide-3" data-title="Objectives & scope">
+            <div class="slide-inner">
+                <div class="slide-num">03</div>
+                <span class="eyebrow"><i class="fa-solid fa-bullseye"></i> Objectives &amp; scope</span>
+                <h2 class="slide-title">What this project sets out to do</h2>
+                <p class="slide-lead">Four measurable goals, plus a clear line between this version and what comes later.</p>
+
+                <div class="grid-2">
+                    <article class="card">
+                        <div class="card-icon"><i class="fa-solid fa-user-check"></i></div>
+                        <h3>1. Verified onboarding</h3>
+                        <p>Gate 100% of new accounts behind ID-card scan, email + mobile OTP and admin approval before first login.</p>
+                    </article>
+                    <article class="card">
+                        <div class="card-icon"><i class="fa-solid fa-building-columns"></i></div>
+                        <h3>2. Trusted campus feed</h3>
+                        <p>Give every college an isolated community feed so notices reach only its own verified students.</p>
+                    </article>
+                    <article class="card">
+                        <div class="card-icon"><i class="fa-solid fa-comments"></i></div>
+                        <h3>3. Integrated collaboration</h3>
+                        <p>Replace scattered chat apps with direct messages, attachments, peer connections and profile management.</p>
+                    </article>
+                    <article class="card">
+                        <div class="card-icon"><i class="fa-solid fa-user-shield"></i></div>
+                        <h3>4. Safe moderation</h3>
+                        <p>Give administrators one console to approve, reject and manage students, with AI-content signals on posts.</p>
+                    </article>
+                </div>
+
+                <div class="split" style="margin-top: 18px;">
+                    <div class="split-block">
+                        <h3><i class="fa-solid fa-circle-check"></i> In scope (this version)</h3>
+                        <ul>
+                            <li><i class="fa-solid fa-circle"></i> Student registration, OTP verification and admin approval</li>
+                            <li><i class="fa-solid fa-circle"></i> Public feed, college-locked community feed and post interactions</li>
+                            <li><i class="fa-solid fa-circle"></i> Direct messaging, connections and profile settings</li>
+                            <li><i class="fa-solid fa-circle"></i> Admin console, Firestore/Storage rules and AI-content scoring</li>
+                        </ul>
+                    </div>
+                    <div class="split-block">
+                        <h3><i class="fa-solid fa-ban"></i> Out of scope (for now)</h3>
+                        <ul>
+                            <li><i class="fa-solid fa-circle"></i> Native Android / iOS apps</li>
+                            <li><i class="fa-solid fa-circle"></i> Institution-wide dashboards for faculty staff</li>
+                            <li><i class="fa-solid fa-circle"></i> Offline mode and multi-language OCR</li>
+                            <li><i class="fa-solid fa-circle"></i> Full Firebase Auth migration (tracked as future work)</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 4. EXISTING VS PROPOSED ============ -->
+        <section class="slide" id="slide-4" data-title="Existing vs proposed">
+            <div class="slide-inner">
+                <div class="slide-num">04</div>
+                <span class="eyebrow"><i class="fa-solid fa-code-compare"></i> Existing vs proposed system</span>
+                <h2 class="slide-title">From manual and unverified to institution-aware</h2>
+                <p class="slide-lead">The same campus tasks, done today with paper, group chats and goodwill &mdash; versus a single verified platform.</p>
+
+                <div class="split">
+                    <div class="split-block">
+                        <h3><i class="fa-solid fa-triangle-exclamation"></i> Existing approach</h3>
+                        <ul>
+                            <li><i class="fa-solid fa-circle"></i> <strong>Manual ID checks</strong> at the office; no digital trail.</li>
+                            <li><i class="fa-solid fa-circle"></i> <strong>Notices via WhatsApp groups and notice boards</strong> &mdash; scattered and easy to miss.</li>
+                            <li><i class="fa-solid fa-circle"></i> <strong>No identity proof</strong>: anyone can join a campus group.</li>
+                            <li><i class="fa-solid fa-circle"></i> <strong>No moderation</strong> of abuse or fake announcements.</li>
+                            <li><i class="fa-solid fa-circle"></i> <strong>Slow coordination</strong> for events, placements and class updates.</li>
+                        </ul>
+                    </div>
+                    <div class="split-block">
+                        <h3><i class="fa-solid fa-rocket"></i> IntraWorld</h3>
+                        <ul>
+                            <li><i class="fa-solid fa-circle"></i> <strong>Automated verification</strong>: ID scan + OTPs + admin approval.</li>
+                            <li><i class="fa-solid fa-circle"></i> <strong>Campus-locked feeds</strong> with one trusted source per college.</li>
+                            <li><i class="fa-solid fa-circle"></i> <strong>Real student identity</strong> behind every account.</li>
+                            <li><i class="fa-solid fa-circle"></i> <strong>Admin moderation</strong> and AI-content badges.</li>
+                            <li><i class="fa-solid fa-circle"></i> <strong>Fast collaboration</strong>: chat, files and connections in one place.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="note-strip" style="margin-top: 18px;">
+                    <i class="fa-solid fa-lightbulb"></i>
+                    <span><strong>Why it matters:</strong> the difference is not just convenience &mdash; it is accountability. A verified identity makes every post, message and notice traceable.</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 5. ARCHITECTURE & TECH STACK ============ -->
+        <section class="slide" id="slide-5" data-title="Architecture & tech stack">
+            <div class="slide-inner">
+                <div class="slide-num">05</div>
+                <span class="eyebrow"><i class="fa-solid fa-sitemap"></i> System architecture &amp; tech stack</span>
+                <h2 class="slide-title">How IntraWorld fits together</h2>
+                <p class="slide-lead">A static front end talks directly to Firestore, with an Express API and Cloud Functions for secrets and third-party services.</p>
+
+                <div class="arch">
+                    <div class="arch-layer">
+                        <div class="arch-layer-icon"><i class="fa-solid fa-window-maximize"></i></div>
+                        <div>
+                            <h3>Presentation &amp; edge intelligence</h3>
+                            <p>Student browser &mdash; pages, registration wizard, OCR, QR decoding, image preprocessing.</p>
+                        </div>
+                        <div class="arch-tags"><span>HTML</span><span>CSS</span><span>JavaScript</span><span>Browser</span></div>
+                    </div>
+
+                    <div class="arch-connector">HTTPS / SDK</div>
+
+                    <div class="arch-layer">
+                        <div class="arch-layer-icon"><i class="fa-solid fa-fire"></i></div>
+                        <div>
+                            <h3>Firebase platform</h3>
+                            <p>Authentication, Firestore database, Cloud Storage, Hosting and Cloud Functions.</p>
+                        </div>
+                        <div class="arch-tags"><span>Auth</span><span>Firestore</span><span>Storage</span><span>Hosting</span></div>
+                    </div>
+
+                    <div class="arch-connector">Secure server secrets</div>
+
+                    <div class="arch-layer">
+                        <div class="arch-layer-icon"><i class="fa-solid fa-server"></i></div>
+                        <div>
+                            <h3>Express API layer</h3>
+                            <p>OTP delivery, SMS verification, document analysis and image analysis endpoints.</p>
+                        </div>
+                        <div class="arch-tags"><span>Node.js</span><span>Express</span><span>cors</span><span>dotenv</span></div>
+                    </div>
+
+                    <div class="arch-connector">Third-party services</div>
+
+                    <div class="arch-layer">
+                        <div class="arch-layer-icon"><i class="fa-solid fa-plug"></i></div>
+                        <div>
+                            <h3>External providers</h3>
+                            <p>Web3Forms (email), 2Factor (SMS), ID Analyzer (documents), Sightengine (images).</p>
+                        </div>
+                        <div class="arch-tags"><span>REST APIs</span><span>API keys</span></div>
+                    </div>
+                </div>
+
+                <div class="stack-grid" style="margin-top: 18px;">
+                    <div class="stack-block">
+                        <h3><i class="fa-solid fa-file-code"></i> Languages &amp; frontend</h3>
+                        <div class="chips">
+                            <span class="hot">HTML</span>
+                            <span class="hot">CSS</span>
+                            <span class="hot">JavaScript</span>
+                            <span>Responsive design</span>
+                        </div>
+                    </div>
+                    <div class="stack-block">
+                        <h3><i class="fa-solid fa-server"></i> Backend, database &amp; tools</h3>
+                        <div class="chips">
+                            <span class="hot">Firebase</span>
+                            <span>Firestore</span>
+                            <span>Firebase Authentication</span>
+                            <span>Firebase Hosting</span>
+                            <span>Node.js</span>
+                            <span>Express</span>
+                            <span>Tesseract.js (OCR)</span>
+                            <span>jsQR (QR scanning)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="note-strip" style="margin-top: 14px;">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    <span><strong>Why this stack:</strong> a static front end keeps hosting simple and cheap; Firebase gives managed auth, database, storage and hosting; Express keeps third-party keys off the client.</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 6. MODULES & USER ROLES ============ -->
+        <section class="slide" id="slide-6" data-title="Modules & user roles">
+            <div class="slide-inner">
+                <div class="slide-num">06</div>
+                <span class="eyebrow"><i class="fa-solid fa-cubes"></i> Key modules &amp; user roles</span>
+                <h2 class="slide-title">Who can do what</h2>
+                <p class="slide-lead">Three roles, each with a clearly bounded set of permissions.</p>
+
+                <div class="grid-3">
+                    <article class="card">
+                        <div class="card-icon"><i class="fa-solid fa-user"></i></div>
+                        <h3>Guest</h3>
+                        <p>Not signed in.</p>
+                        <ul>
+                            <li><i class="fa-solid fa-check"></i> Browse the landing and overview pages</li>
+                            <li><i class="fa-solid fa-check"></i> Read the public campus feed</li>
+                            <li><i class="fa-solid fa-check"></i> Register or log in</li>
+                        </ul>
+                    </article>
+                    <article class="card">
+                        <div class="card-icon"><i class="fa-solid fa-graduation-cap"></i></div>
+                        <h3>Student</h3>
+                        <p>Verified and approved.</p>
+                        <ul>
+                            <li><i class="fa-solid fa-check"></i> Post to the public and college feeds</li>
+                            <li><i class="fa-solid fa-check"></i> Chat, send files and connect with peers</li>
+                            <li><i class="fa-solid fa-check"></i> Manage profile, degrees and photo</li>
+                        </ul>
+                    </article>
+                    <article class="card">
+                        <div class="card-icon"><i class="fa-solid fa-user-shield"></i></div>
+                        <h3>Faculty / Admin</h3>
+                        <p>Institutional oversight.</p>
+                        <ul>
+                            <li><i class="fa-solid fa-check"></i> Review the registration approval queue</li>
+                            <li><i class="fa-solid fa-check"></i> Approve, reject or manage students</li>
+                            <li><i class="fa-solid fa-check"></i> Moderate posts and accounts</li>
+                        </ul>
+                    </article>
+                </div>
+
+                <div class="stack-block" style="margin-top: 18px;">
+                    <h3><i class="fa-solid fa-layer-group"></i> Core modules</h3>
+                    <div class="chips">
+                        <span class="hot">Registration &amp; verification</span>
+                        <span class="hot">Campus feed</span>
+                        <span class="hot">College communities</span>
+                        <span class="hot">Direct messaging</span>
+                        <span class="hot">Connections</span>
+                        <span class="hot">Admin console</span>
+                        <span class="hot">Profile settings</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 7. DATABASE / DATA FLOW ============ -->
+        <section class="slide" id="slide-7" data-title="Database & data flow">
+            <div class="slide-inner">
+                <div class="slide-num">07</div>
+                <span class="eyebrow"><i class="fa-solid fa-database"></i> Database &amp; data flow design</span>
+                <h2 class="slide-title">Where the data lives</h2>
+                <p class="slide-lead">Firestore document collections, with Cloud Storage holding uploaded ID cards, attachments and profile photos.</p>
+
+                <div class="split">
+                    <div class="split-block">
+                        <h3><i class="fa-solid fa-table-cells-large"></i> Firestore collections</h3>
+                        <ul>
+                            <li><i class="fa-solid fa-circle"></i> <strong>registrations</strong> &mdash; pending submissions and verification data</li>
+                            <li><i class="fa-solid fa-circle"></i> <strong>students</strong> &mdash; approved profiles, college and degree records</li>
+                            <li><i class="fa-solid fa-circle"></i> <strong>users/{uid}/connections</strong> &mdash; per-user connection graph</li>
+                            <li><i class="fa-solid fa-circle"></i> <strong>posts</strong> &mdash; feed posts, likes, comments and views</li>
+                            <li><i class="fa-solid fa-circle"></i> <strong>chats/{chatId}/messages</strong> &mdash; direct messages and read state</li>
+                            <li><i class="fa-solid fa-circle"></i> <strong>connection_requests</strong> &mdash; pending, accepted or declined</li>
+                            <li><i class="fa-solid fa-circle"></i> <strong>system_config</strong> &mdash; server-side configuration, read-only to signed-in clients</li>
+                        </ul>
+                    </div>
+                    <div class="split-block">
+                        <h3><i class="fa-solid fa-arrow-right-arrow-left"></i> Request data flow</h3>
+                        <ul>
+                            <li><i class="fa-solid fa-circle"></i> <strong>1.</strong> Student acts in the browser (register, post, message, connect).</li>
+                            <li><i class="fa-solid fa-circle"></i> <strong>2.</strong> Vanilla JS calls the Firebase JS SDK directly.</li>
+                            <li><i class="fa-solid fa-circle"></i> <strong>3.</strong> Firebase Auth identifies the caller; Firestore rules validate the payload.</li>
+                            <li><i class="fa-solid fa-circle"></i> <strong>4.</strong> The record lands in its collection; files go to Cloud Storage.</li>
+                            <li><i class="fa-solid fa-circle"></i> <strong>5.</strong> The admin console reads the approval queue and updates the status.</li>
+                            <li><i class="fa-solid fa-circle"></i> <strong>6.</strong> Once approved, the student gains access to the campus feed.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="note-strip" style="margin-top: 18px;">
+                    <i class="fa-solid fa-lock"></i>
+                    <span><strong>Privacy by design:</strong> ID-card OCR and QR decoding run in the student's browser &mdash; the card image is not sent to a third-party OCR service.</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 8. SECURITY & VERIFICATION ============ -->
+        <section class="slide" id="slide-8" data-title="Security & verification">
+            <div class="slide-inner">
+                <div class="slide-num">08</div>
+                <span class="eyebrow"><i class="fa-solid fa-lock"></i> Security &amp; verification</span>
+                <h2 class="slide-title">Defence in depth</h2>
+                <p class="slide-lead">Multiple independent checks must pass before an account is accepted.</p>
+
+                <div class="pipeline">
+                    <div class="pipeline-row">
+                        <i class="pipe-icon fa-solid fa-id-card"></i>
+                        <div><strong>ID card verification</strong><small>QR barcode decode + multi-pass neural OCR of course, roll number and college.</small></div>
+                        <span class="pipe-state">Pass</span>
+                    </div>
+                    <div class="pipeline-row">
+                        <i class="pipe-icon fa-solid fa-envelope-circle-check"></i>
+                        <div><strong>Email &amp; mobile OTP</strong><small>Both contact channels confirmed with one-time passwords before submission.</small></div>
+                        <span class="pipe-state">Pass</span>
+                    </div>
+                    <div class="pipeline-row">
+                        <i class="pipe-icon fa-solid fa-scale-balanced"></i>
+                        <div><strong>Anti-cheat cross-match</strong><small>Levenshtein, acronym and token-overlap matching of college and student name.</small></div>
+                        <span class="pipe-state">Match</span>
+                    </div>
+                    <div class="pipeline-row">
+                        <i class="pipe-icon fa-solid fa-robot"></i>
+                        <div><strong>Bot protection</strong><small>Cloudflare-style challenge plus a hidden honeypot field on the registration form.</small></div>
+                        <span class="pipe-state">Pass</span>
+                    </div>
+                    <div class="pipeline-row">
+                        <i class="pipe-icon fa-solid fa-user-shield"></i>
+                        <div><strong>Administrator approval</strong><small>A human reviews every profile before campus access is granted.</small></div>
+                        <span class="pipe-state">Approved</span>
+                    </div>
+                </div>
+
+                <div class="grid-2" style="margin-top: 18px;">
+                    <article class="card">
+                        <div class="card-icon"><i class="fa-solid fa-key"></i></div>
+                        <h3>Authentication &amp; access control</h3>
+                        <p>Email/phone OTP for students, Firebase Auth for the administrator account, and recovery security questions. Admin pages are gated to administrator accounts; campus feeds are locked to verified members of that college.</p>
+                    </article>
+                    <article class="card">
+                        <div class="card-icon"><i class="fa-solid fa-filter-circle-xmark"></i></div>
+                        <h3>Input validation &amp; privacy</h3>
+                        <p>Firestore rules enforce field types and length caps (for example 5,000-character posts and 2,000-character messages) and restrict which fields can be updated. API keys stay server-side; uploaded files live in Cloud Storage.</p>
+                    </article>
+                </div>
+
+                <div class="note-strip" style="margin-top: 14px;">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <span><strong>Known gap:</strong> the student session currently lives in localStorage while the full Firebase Auth migration is completed, so some rules are more permissive than the target model. This is documented and tracked as future work.</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 9. UI/UX WALKTHROUGH ============ -->
+        <section class="slide" id="slide-9" data-title="UI/UX walkthrough">
+            <div class="slide-inner">
+                <div class="slide-num">09</div>
+                <span class="eyebrow"><i class="fa-solid fa-display"></i> UI/UX walkthrough &amp; live demo</span>
+                <h2 class="slide-title">The core screens</h2>
+                <p class="slide-lead">Annotated walkthrough of the four screens that carry the whole experience &mdash; followed by a short live demo.</p>
+
+                <div class="grid-2">
+                    <article class="card">
+                        <div class="card-icon"><i class="fa-solid fa-house"></i></div>
+                        <h3>Landing page</h3>
+                        <p>What the product is, in one screen.</p>
+                        <ul>
+                            <li><i class="fa-solid fa-check"></i> One-line value proposition and campus focus</li>
+                            <li><i class="fa-solid fa-check"></i> Clear calls to action: Join and Log in</li>
+                            <li><i class="fa-solid fa-check"></i> Link to this overview deck</li>
+                        </ul>
+                    </article>
+                    <article class="card">
+                        <div class="card-icon"><i class="fa-solid fa-id-card-clip"></i></div>
+                        <h3>Login &amp; verification</h3>
+                        <p>The trust boundary of the platform.</p>
+                        <ul>
+                            <li><i class="fa-solid fa-check"></i> Three-step registration wizard</li>
+                            <li><i class="fa-solid fa-check"></i> Email and mobile OTP confirmation</li>
+                            <li><i class="fa-solid fa-check"></i> ID-card scan with OCR / QR feedback</li>
+                        </ul>
+                    </article>
+                    <article class="card">
+                        <div class="card-icon"><i class="fa-solid fa-gauge-high"></i></div>
+                        <h3>Student dashboard</h3>
+                        <p>The daily home for a verified student.</p>
+                        <ul>
+                            <li><i class="fa-solid fa-check"></i> Public feed and college community feed</li>
+                            <li><i class="fa-solid fa-check"></i> Messages, connections and profile shortcuts</li>
+                            <li><i class="fa-solid fa-check"></i> AI-content badge on posts</li>
+                        </ul>
+                    </article>
+                    <article class="card">
+                        <div class="card-icon"><i class="fa-solid fa-user-shield"></i></div>
+                        <h3>Admin panel</h3>
+                        <p>Where institutional trust is enforced.</p>
+                        <ul>
+                            <li><i class="fa-solid fa-check"></i> Registration approval queue</li>
+                            <li><i class="fa-solid fa-check"></i> Approve / reject with student details visible</li>
+                            <li><i class="fa-solid fa-check"></i> Student management and moderation</li>
+                        </ul>
+                    </article>
+                </div>
+
+                <div class="note-strip" style="margin-top: 18px;">
+                    <i class="fa-solid fa-wifi"></i>
+                    <span><strong>Demo plan:</strong> live walkthrough after this slide. These annotated screens are the backup in case Wi-Fi or the demo account fails.</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 10. TESTING & PERFORMANCE ============ -->
+        <section class="slide" id="slide-10" data-title="Testing & performance">
+            <div class="slide-inner">
+                <div class="slide-num">10</div>
+                <span class="eyebrow"><i class="fa-solid fa-chart-simple"></i> Testing &amp; performance</span>
+                <h2 class="slide-title">What was tested, and what passed</h2>
+                <p class="slide-lead">Results from the project report, measured over black-box test cases.</p>
+
+                <div class="stat-grid">
+                    <div class="stat-tile"><strong>98.4%</strong><span>OCR extraction success rate</span></div>
+                    <div class="stat-tile"><strong>30</strong><span>Black-box unit test cases</span></div>
+                    <div class="stat-tile"><strong>0</strong><span>Unauthorized profile penetrations</span></div>
+                    <div class="stat-tile"><strong>100%</strong><span>Responsive across desktop &amp; mobile</span></div>
+                </div>
+
+                <div class="pipeline">
+                    <div class="pipeline-row">
+                        <i class="pipe-icon fa-solid fa-diagram-project"></i>
+                        <div><strong>Functional &mdash; registration wizard</strong><small>Details &rarr; OTP &rarr; ID scan &rarr; submit &rarr; approval.</small></div>
+                        <span class="pipe-state">Pass</span>
+                    </div>
+                    <div class="pipeline-row">
+                        <i class="pipe-icon fa-solid fa-comments"></i>
+                        <div><strong>Functional &mdash; core social flows</strong><small>Post, like, comment, direct message and connection request.</small></div>
+                        <span class="pipe-state">Pass</span>
+                    </div>
+                    <div class="pipeline-row">
+                        <i class="pipe-icon fa-solid fa-user-lock"></i>
+                        <div><strong>Auth/Security &mdash; duplicate accounts</strong><small>Duplicate email, mobile and roll number rejected.</small></div>
+                        <span class="pipe-state">Pass</span>
+                    </div>
+                    <div class="pipeline-row">
+                        <i class="pipe-icon fa-solid fa-id-card"></i>
+                        <div><strong>Auth/Security &mdash; ID mismatch</strong><small>College or student-name mismatch on the ID card blocked.</small></div>
+                        <span class="pipe-state">Pass</span>
+                    </div>
+                    <div class="pipeline-row">
+                        <i class="pipe-icon fa-solid fa-user-shield"></i>
+                        <div><strong>Auth/Security &mdash; approval gate</strong><small>Unapproved accounts cannot reach campus content.</small></div>
+                        <span class="pipe-state">Pass</span>
+                    </div>
+                    <div class="pipeline-row">
+                        <i class="pipe-icon fa-solid fa-mobile-screen"></i>
+                        <div><strong>Responsiveness &mdash; 360px to 1440px</strong><small>Layout checked on phone, tablet and desktop widths.</small></div>
+                        <span class="pipe-state">Pass</span>
+                    </div>
+                    <div class="pipeline-row">
+                        <i class="pipe-icon fa-solid fa-gauge-high"></i>
+                        <div><strong>Performance &mdash; hosting &amp; database</strong><small>QR decoding in milliseconds; Firestore latency within target range.</small></div>
+                        <span class="pipe-state">Pass</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 11. CHALLENGES ============ -->
+        <section class="slide" id="slide-11" data-title="Challenges & fixes">
+            <div class="slide-inner">
+                <div class="slide-num">11</div>
+                <span class="eyebrow"><i class="fa-solid fa-wrench"></i> Challenges faced &amp; how they were solved</span>
+                <h2 class="slide-title">What was hard, and what we did about it</h2>
+                <p class="slide-lead">Four real engineering hurdles from building the platform.</p>
+
+                <div class="grid-2">
+                    <article class="card">
+                        <div class="card-icon"><i class="fa-solid fa-image"></i></div>
+                        <h3>OCR on real ID-card photos</h3>
+                        <p>Rotated, low-light or blurry card photos made the first OCR pass miss course and roll-number text.</p>
+                        <ul>
+                            <li><i class="fa-solid fa-check"></i> EXIF orientation normalisation</li>
+                            <li><i class="fa-solid fa-check"></i> Otsu binarisation and contrast preprocessing</li>
+                            <li><i class="fa-solid fa-check"></i> Multi-pass OCR (PSM 11 / 6 / 3), QR decode first</li>
+                        </ul>
+                    </article>
+                    <article class="card">
+                        <div class="card-icon"><i class="fa-solid fa-key"></i></div>
+                        <h3>Sessions before Firebase Auth</h3>
+                        <p>Student login used localStorage, so Firestore rules could not trust every request's identity.</p>
+                        <ul>
+                            <li><i class="fa-solid fa-check"></i> Payload validation and field-length caps in rules</li>
+                            <li><i class="fa-solid fa-check"></i> Admin-only deletes and locked-down config reads</li>
+                            <li><i class="fa-solid fa-check"></i> Documented migration plan to Firebase Auth</li>
+                        </ul>
+                    </article>
+                    <article class="card">
+                        <div class="card-icon"><i class="fa-solid fa-shield-halved"></i></div>
+                        <h3>Keeping API keys server-side</h3>
+                        <p>Email, SMS and AI providers all need secrets that must never ship in the browser bundle.</p>
+                        <ul>
+                            <li><i class="fa-solid fa-check"></i> Express API and Cloud Functions hold the secrets</li>
+                            <li><i class="fa-solid fa-check"></i> Client calls only our API endpoints</li>
+                            <li><i class="fa-solid fa-check"></i> Local heuristic fallback when no AI key is set</li>
+                        </ul>
+                    </article>
+                    <article class="card">
+                        <div class="card-icon"><i class="fa-solid fa-globe"></i></div>
+                        <h3>Domain, DNS and repeat deploys</h3>
+                        <p>Going live meant a custom domain, SSL and a deploy process the team could repeat safely.</p>
+                        <ul>
+                            <li><i class="fa-solid fa-check"></i> Firebase Hosting custom domain with managed SSL</li>
+                            <li><i class="fa-solid fa-check"></i> GitHub Actions for hosting and rules deploys</li>
+                            <li><i class="fa-solid fa-check"></i> Preview channels for pull requests</li>
+                        </ul>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 12. FUTURE & CONCLUSION ============ -->
+        <section class="slide" id="slide-12" data-title="Future & conclusion">
+            <div class="slide-inner">
+                <div class="slide-num">12</div>
+                <span class="eyebrow"><i class="fa-solid fa-road"></i> Future enhancements &amp; conclusion</span>
+                <h2 class="slide-title">Where IntraWorld goes next</h2>
+                <p class="slide-lead">What works today, what is still being improved, and where the project can grow.</p>
+
+                <div class="split">
+                    <div class="split-block">
+                        <h3><i class="fa-solid fa-triangle-exclamation"></i> Current limitations</h3>
+                        <ul>
+                            <li><i class="fa-solid fa-circle"></i> Login keeps the session in <strong>localStorage</strong>; full Firebase Auth migration is pending.</li>
+                            <li><i class="fa-solid fa-circle"></i> Some third-party API keys still live in client code and should move behind the API.</li>
+                            <li><i class="fa-solid fa-circle"></i> Firestore rules are more permissive than ideal until Auth is the single source of truth.</li>
+                            <li><i class="fa-solid fa-circle"></i> OCR accuracy varies with card photo quality and lighting.</li>
+                        </ul>
+                    </div>
+                    <div class="split-block">
+                        <h3><i class="fa-solid fa-rocket"></i> Future enhancements</h3>
+                        <ul>
+                            <li><i class="fa-solid fa-circle"></i> Complete Firebase Auth migration and tighten security rules.</li>
+                            <li><i class="fa-solid fa-circle"></i> Expand to more colleges with institution dashboards.</li>
+                            <li><i class="fa-solid fa-circle"></i> Mobile app wrapper for Android and iOS.</li>
+                            <li><i class="fa-solid fa-circle"></i> Automated notifications, analytics and stronger multi-language OCR.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="quote-card" style="margin-top: 20px;">
+                    &ldquo;IntraWorld turns a campus from a crowd into a community with a memory &mdash; every notice, message and profile behind a real student identity.&rdquo;
+                    <small>Conclusion</small>
+                </div>
+
+                <div class="final-team" style="margin-top: 24px; text-align: center;">Saajan D &bull; Jamwanth C &bull; Mandapati Vinil &mdash; Thank you</div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ================= COUNTER ================= -->
+    <div class="deck-counter" aria-hidden="true"><strong id="deckCurrent">01</strong> / <span id="deckTotal">12</span></div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+            var rail = document.getElementById('deckRail');
+            var counterCurrent = document.getElementById('deckCurrent');
+            var counterTotal = document.getElementById('deckTotal');
+
+            if (counterTotal) counterTotal.textContent = String(slides.length).padStart(2, '0');
+
+            /* ---------- Build side rail ---------- */
+            var dots = slides.map(function (slide, index) {
+                var dot = document.createElement('button');
+                dot.type = 'button';
+                dot.className = 'rail-dot' + (index === 0 ? ' active' : '');
+                dot.setAttribute('aria-label', 'Go to slide ' + (index + 1) + ': ' + (slide.dataset.title || ''));
+                dot.addEventListener('click', function () {
+                    slide.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
+                if (rail) rail.appendChild(dot);
+                return dot;
+            });
+
+            /* ---------- Active slide tracking ---------- */
+            function setActiveSlide(index) {
+                dots.forEach(function (dot, i) {
+                    dot.classList.toggle('active', i === index);
+                });
+                if (counterCurrent) counterCurrent.textContent = String(index + 1).padStart(2, '0');
+            }
+
+            if ('IntersectionObserver' in window) {
+                var observer = new IntersectionObserver(function (entries) {
+                    entries.forEach(function (entry) {
+                        if (entry.isIntersecting) {
+                            setActiveSlide(slides.indexOf(entry.target));
+                        }
+                    });
+                }, { threshold: 0.45 });
+                slides.forEach(function (slide) { observer.observe(slide); });
+            }
+
+            /* ---------- Keyboard navigation (PPT style) ---------- */
+            function currentIndex() {
+                var mid = window.innerHeight / 2;
+                var best = 0;
+                var bestDist = Infinity;
+                slides.forEach(function (slide, index) {
+                    var rect = slide.getBoundingClientRect();
+                    var dist = Math.abs((rect.top + rect.bottom) / 2 - mid);
+                    if (dist < bestDist) { bestDist = dist; best = index; }
+                });
+                return best;
+            }
+
+            document.addEventListener('keydown', function (event) {
+                var tag = (event.target.tagName || '').toLowerCase();
+                if (tag === 'input' || tag === 'textarea' || tag === 'select' || event.target.isContentEditable) return;
+                if (event.ctrlKey || event.altKey || event.metaKey) return;
+
+                var index = currentIndex();
+                var next = null;
+
+                if (event.key === 'ArrowDown' || event.key === 'PageDown' || event.key === 'ArrowRight') next = Math.min(index + 1, slides.length - 1);
+                else if (event.key === 'ArrowUp' || event.key === 'PageUp' || event.key === 'ArrowLeft') next = Math.max(index - 1, 0);
+                else if (event.key === 'Home') next = 0;
+                else if (event.key === 'End') next = slides.length - 1;
+                else return;
+
+                event.preventDefault();
+                slides[next].scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+        })();
+    </script>
+
+</body>
+</html>

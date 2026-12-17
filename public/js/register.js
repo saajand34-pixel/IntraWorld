@@ -16,15 +16,7 @@ function escapeHtml(str) {
 // Base URL of the Express API (configured in js/app-config.js). Empty means same origin.
 const API_BASE_URL = (window.INTRAWORLD_CONFIG && window.INTRAWORLD_CONFIG.apiBaseUrl) || "";
 
-const firebaseConfig = {
-  apiKey: "AIzaSyATrNL8GcNhpLN9uSDQmmd0qNXh40JO4rA",
-  authDomain: "intraworld.firebaseapp.com",
-  projectId: "intraworld",
-  storageBucket: "intraworld.firebasestorage.app",
-  messagingSenderId: "547389253115",
-  appId: "1:547389253115:web:35bfdddadea59e298d175e",
-  measurementId: "G-LQ7MKELRT3"
-};
+const firebaseConfig = window.INTRAWORLD_FIREBASE_CONFIG;
 
 
 // Email Dispatcher Configuration (Supports EmailJS, Web3Forms, & Instant Security Verification)
@@ -97,6 +89,7 @@ let selectedAcademicFile = null;
 let emailCountdownTimer = null;
 let smsCountdownTimer = null;
 let currentEmailOtp = '';
+let emailOtpExpiresAt = 0;
 let smsSessionId = '';
 
 const DISPOSABLE_DOMAINS = [
@@ -812,19 +805,6 @@ async function isRegIdAlreadyRegistered(regId) {
 }
 
 // 6. GMAIL OTP DISPATCH
-function autoFillEmailOtp() {
-  const otpInput = document.getElementById('enteredEmailOtp');
-  if (otpInput && currentEmailOtp) {
-    otpInput.value = currentEmailOtp;
-    otpInput.focus();
-    const statusEl = document.getElementById('emailStatusMsg');
-    if (statusEl) {
-      statusEl.innerText = '⚡ Verification code auto-filled! Click "Verify OTP" to confirm.';
-      statusEl.className = 'status-msg info';
-    }
-  }
-}
-
 async function sendGmailOtp() {
   const email = document.getElementById('gmailAddress').value.trim();
   const statusEl = document.getElementById('emailStatusMsg');
@@ -855,18 +835,51 @@ async function sendGmailOtp() {
     return;
   }
 
-  // Demo OTP — fixed code for all users during this phase
-  currentEmailOtp = '123456';
-
-  // Reveal OTP input box and auto-fill the demo code
-  const otpInput = document.getElementById('enteredEmailOtp');
-  if (otpInput) {
-    otpInput.value = currentEmailOtp;
+  if (!API_BASE_URL) {
+    btn.disabled = false;
+    btn.innerText = 'Send OTP';
+    statusEl.innerText = 'Email verification is not configured for this deployment.';
+    statusEl.className = 'status-msg error';
+    return;
   }
+
+  btn.innerText = 'Sending OTP...';
+  statusEl.innerText = 'Dispatching email OTP...';
+  statusEl.className = 'status-msg info';
+
+  // Generate a fresh one-time code; it is only kept after the API confirms delivery.
+  const otp = String(Math.floor(100000 + Math.random() * 900000));
+  const fullNameEl = document.getElementById('fullName');
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/send-email-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email,
+        fullName: fullNameEl ? fullNameEl.value.trim() : '',
+        otp
+      })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      throw new Error(data.message || 'Could not send the email OTP.');
+    }
+    currentEmailOtp = otp;
+    emailOtpExpiresAt = Date.now() + 10 * 60 * 1000;
+  } catch (err) {
+    btn.disabled = false;
+    btn.innerText = 'Send OTP';
+    statusEl.innerText = `Could not send email OTP: ${err.message}`;
+    statusEl.className = 'status-msg error';
+    return;
+  }
+
+  const otpInput = document.getElementById('enteredEmailOtp');
+  if (otpInput) otpInput.value = '';
   document.getElementById('emailOtpBox').classList.remove('hidden');
   if (otpInput) otpInput.focus();
 
-  statusEl.innerHTML = `✅ Demo OTP auto-filled. Your verification code is <strong>123456</strong> — click "Verify OTP" to continue.`;
+  statusEl.innerText = `6-digit OTP sent to ${email}. Check your inbox (and spam folder).`;
   statusEl.className = 'status-msg success';
 
   startEmailCountdown(60);
@@ -899,7 +912,13 @@ function verifyGmailOtp() {
     return;
   }
 
+  if (!currentEmailOtp || Date.now() > emailOtpExpiresAt) {
+    showAlert('The email OTP has expired. Please request a new one.');
+    return;
+  }
+
   if (entered === currentEmailOtp) {
+    currentEmailOtp = '';
     isEmailVerified = true;
     clearInterval(emailCountdownTimer);
     document.getElementById('gmailAddress').disabled = true;
@@ -1093,6 +1112,128 @@ function showAlert(msg) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
+// =========================================================================
+// 3-STEP REGISTRATION WIZARD CONTROLLER
+// =========================================================================
+const WIZARD_TOTAL_STEPS = 3;
+let currentWizardStep = 1;
+
+function wizardGetPanel(step) {
+  return document.querySelector(`.wizard-panel[data-step="${step}"]`);
+}
+
+function updateWizardUI() {
+  document.querySelectorAll('.wizard-panel').forEach(panel => {
+    panel.classList.toggle('active', Number(panel.dataset.step) === currentWizardStep);
+  });
+
+  document.querySelectorAll('.wizard-step-item').forEach(item => {
+    const stepNo = Number(item.dataset.step);
+    item.classList.toggle('active', stepNo === currentWizardStep);
+    item.classList.toggle('done', stepNo < currentWizardStep);
+  });
+
+  document.querySelectorAll('.wizard-line span').forEach((line, index) => {
+    line.style.width = currentWizardStep > index + 1 ? '100%' : '0%';
+  });
+
+  const counter = document.getElementById('wizardStepCounter');
+  if (counter) counter.innerText = `Step ${currentWizardStep} of ${WIZARD_TOTAL_STEPS}`;
+
+  const backBtn = document.getElementById('wizardBackBtn');
+  const nextBtn = document.getElementById('wizardNextBtn');
+  const submitBtn = document.getElementById('submitBtn');
+  if (backBtn) backBtn.classList.toggle('hidden', currentWizardStep === 1);
+  if (nextBtn) nextBtn.classList.toggle('hidden', currentWizardStep === WIZARD_TOTAL_STEPS);
+  if (submitBtn) submitBtn.classList.toggle('hidden', currentWizardStep !== WIZARD_TOTAL_STEPS);
+
+  calculateTrustScore();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// Checks required fields inside one wizard panel. When an earlier step is
+// invalid it jumps back to it so the browser can focus the field.
+function validateWizardStep(step, options = {}) {
+  const panel = wizardGetPanel(step);
+  if (!panel) return true;
+
+  const fields = panel.querySelectorAll('input:not([type="hidden"]):not([type="file"]), select, textarea');
+  let firstInvalid = null;
+  for (const field of fields) {
+    if (field.disabled || field.readOnly) continue;
+    if (!field.checkValidity()) {
+      firstInvalid = field;
+      break;
+    }
+  }
+
+  if (firstInvalid) {
+    if (currentWizardStep !== step) {
+      currentWizardStep = step;
+      updateWizardUI();
+    }
+    if (!options.silent) {
+      firstInvalid.reportValidity();
+      firstInvalid.focus();
+    }
+    return false;
+  }
+  return true;
+}
+
+function hideWizardAlert() {
+  const alertBox = document.getElementById('alertBox');
+  if (alertBox) alertBox.classList.add('hidden');
+}
+
+function wizardGoNext() {
+  if (!validateWizardStep(currentWizardStep)) return;
+
+  if (currentWizardStep === 1) {
+    const email = (document.getElementById('gmailAddress')?.value || '').trim();
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      showAlert('Please enter a valid Gmail address.');
+      document.getElementById('gmailAddress')?.focus();
+      return;
+    }
+    const phone = sanitizeIndianPhone(document.getElementById('mobileNumber')?.value || '');
+    if (phone.length !== 10) {
+      showAlert('Please enter a valid 10-digit Indian mobile number.');
+      document.getElementById('mobileNumber')?.focus();
+      return;
+    }
+  }
+
+  if (currentWizardStep === 2) {
+    if (!isIdCardScanned && !isReceiptScanned) {
+      showAlert('⚠️ College ID Card is mandatory. Please upload and scan your Student ID Card before continuing.');
+      document.getElementById('receiptUploadArea')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+  }
+
+  if (currentWizardStep < WIZARD_TOTAL_STEPS) {
+    currentWizardStep += 1;
+    hideWizardAlert();
+    updateWizardUI();
+  }
+}
+
+function wizardGoBack() {
+  if (currentWizardStep > 1) {
+    currentWizardStep -= 1;
+    hideWizardAlert();
+    updateWizardUI();
+  }
+}
+
+function wizardGoToStep(step) {
+  if (step < 1 || step > WIZARD_TOTAL_STEPS) return;
+  if (currentWizardStep === step) return;
+  currentWizardStep = step;
+  updateWizardUI();
+}
+
 // 8. ADVANCED COLLEGE ID CARD OCR ENGINE (Tesseract.js Dual-Mode + Adaptive Preprocessing)
 let ocrScannedData = {};
 let isIdCardScanned = false;
@@ -1136,6 +1277,252 @@ const COLLEGE_STOP_WORDS = new Set([
   'department', 'affiliated', 'bengaluru', 'bangalore', 'india', 'state', 'central',
   'post', 'graduate', 'studies', 'research', 'centre', 'center'
 ]);
+
+// -------------------------------------------------------------------------
+// OCR POST-PROCESSING HELPERS (ID CARD FIELD EXTRACTION)
+// -------------------------------------------------------------------------
+
+// Fixes common OCR character confusions inside alphanumeric ID tokens (O→0, I→1…)
+// Only the unambiguous digit look-alikes are corrected, and only next to a
+// digit, so genuine letters in USNs (1SG21CA001) are preserved.
+function normalizeOcrIdToken(token) {
+  const src = String(token || '').toUpperCase().replace(/[^A-Z0-9\/\-]/g, '');
+  let out = '';
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    const prev = src[i - 1] || '';
+    const next = src[i + 1] || '';
+    const nearDigit = /\d/.test(prev) || /\d/.test(next);
+
+    if (nearDigit && (ch === 'O' || ch === 'Q')) out += '0';
+    else if (nearDigit && (ch === 'I' || ch === 'L')) out += '1';
+    else out += ch;
+  }
+  return out;
+}
+
+function scoreRollCandidate(token, fromLabel) {
+  if (!token) return -1;
+  if (token.length < 4 || token.length > 22) return -1;
+  if (!/\d/.test(token)) return -1; // roll numbers always contain digits
+  if (/^20\d{2}$/.test(token)) return -1; // a bare year is never a roll no
+  if (/^20\d{2}[\-\/]20?\d{2}$/.test(token)) return -1; // academic year range
+  if (/^\d{10}$/.test(token)) return -1; // looks like a mobile number
+  if (/^(BCA|MCA|BSC|MSC|BCOM|MCOM|BTECH|MTECH|BBA|MBA|PUC|BE|ME|BA|MA)20\d{2}$/.test(token)) return -1; // course + year
+
+  let score = 0;
+  if (fromLabel) score += 5;
+  if (/[A-Z]/.test(token) && /\d/.test(token)) score += 3;
+  if (token.length >= 6 && token.length <= 14) score += 2;
+  if ((token.match(/\d/g) || []).length >= 3) score += 1;
+  // USNs alternate between letters and digits several times (1SG21CA001)
+  if ((token.match(/\d[A-Z]|[A-Z]\d/g) || []).length >= 2) score += 2;
+  return score;
+}
+
+function extractRollNumber(rawText) {
+  if (!rawText) return '';
+  const upperText = rawText.toUpperCase();
+  const candidates = [];
+
+  // OCR-tolerant roll labels (Ro1l No, Reg No, USN, PRN, HT No …)
+  const labelPattern = /\b(?:r[o0][l1]{1,2}\s*(?:no|number)?|r[e3]g(?:istration)?\s*(?:no|number)?|university\s*(?:roll|reg)(?:istration)?(?:\s*(?:no|number))?|usn|student\s*id|id\s*(?:no|number)|adm(?:ission)?\s*(?:no|number)|enroll(?:ment)?\s*(?:no|number)|ht\s*(?:no|number)|h\.?t\.?no|prn|urn|card\s*(?:no|number))\s*[:#\-\.]?\s*([A-Z0-9][A-Z0-9\/\-]{3,24})/gi;
+
+  let match;
+  while ((match = labelPattern.exec(upperText)) !== null) {
+    const normalized = normalizeOcrIdToken(match[1]);
+    const score = scoreRollCandidate(normalized, true);
+    if (score > 0) candidates.push({ value: normalized, score });
+  }
+
+  // Standalone USN-style tokens anywhere on the card (1SG21CA001, 24CA018, 2021BCA045…)
+  // A light normalisation pass repairs O↔0 / I↔1 confusions inside ID-like tokens.
+  const normalizedScanText = upperText
+    .split(/(\s+)/)
+    .map(part => (!part || /^\s+$/.test(part) ? part : normalizeOcrIdToken(part)))
+    .join('');
+
+  const standalonePatterns = [
+    /\b(\d{1,2}[A-Z]{2,4}\d{2,4}[A-Z]{0,3}\d{2,4})\b/g,
+    /\b([A-Z]{2,4}\d{4,10})\b/g,
+    /\b(\d{4}[A-Z]{2,4}\d{3,6})\b/g
+  ];
+
+  for (const textSource of [upperText, normalizedScanText]) {
+    for (const pattern of standalonePatterns) {
+      let m;
+      while ((m = pattern.exec(textSource)) !== null) {
+        const normalized = normalizeOcrIdToken(m[1]);
+        const score = scoreRollCandidate(normalized, false);
+        if (score > 0) candidates.push({ value: normalized, score });
+      }
+    }
+  }
+
+  const valid = candidates.filter(c => c.score >= 4);
+  if (valid.length === 0) return '';
+  valid.sort((a, b) => b.score - a.score);
+  return valid[0].value;
+}
+
+const KNOWN_DEGREES = [
+  'BCA', 'MCA', 'BSC', 'MSC', 'BCOM', 'MCOM', 'BTECH', 'MTECH', 'BBA', 'MBA',
+  'PHD', 'PGDM', 'BPHARM', 'MPHARM', 'BED', 'MED', 'PUC', 'BARCH', 'LLB', 'LLM',
+  'BHM', 'MHM', 'BE', 'ME', 'BA', 'MA'
+];
+
+const DEGREE_FULL_NAMES = [
+  [/BACHELOR\s+OF\s+COMPUTER\s+APPLICATIONS?/, 'BCA'],
+  [/MASTER\s+OF\s+COMPUTER\s+APPLICATIONS?/, 'MCA'],
+  [/BACHELOR\s+OF\s+COMMERCE/, 'BCOM'],
+  [/MASTER\s+OF\s+COMMERCE/, 'MCOM'],
+  [/BACHELOR\s+OF\s+BUSINESS\s+ADMINISTRATION/, 'BBA'],
+  [/MASTER\s+OF\s+BUSINESS\s+ADMINISTRATION/, 'MBA'],
+  [/BACHELOR\s+OF\s+SCIENCE/, 'BSC'],
+  [/MASTER\s+OF\s+SCIENCE/, 'MSC'],
+  [/BACHELOR\s+OF\s+TECHNOLOGY/, 'BTECH'],
+  [/MASTER\s+OF\s+TECHNOLOGY/, 'MTECH'],
+  [/BACHELOR\s+OF\s+ENGINEERING/, 'BE'],
+  [/MASTER\s+OF\s+ENGINEERING/, 'ME'],
+  [/BACHELOR\s+OF\s+ARTS/, 'BA'],
+  [/MASTER\s+OF\s+ARTS/, 'MA'],
+  [/MASTER\s+OF\s+PHARMACY/, 'MPHARM'],
+  [/BACHELOR\s+OF\s+PHARMACY/, 'BPHARM']
+];
+
+function canonicalizeCourseValue(value) {
+  if (!value) return '';
+  const upper = String(value).toUpperCase();
+
+  for (const [pattern, abbr] of DEGREE_FULL_NAMES) {
+    if (pattern.test(upper)) return abbr;
+  }
+
+  const compact = upper.replace(/[^A-Z]/g, '');
+  if (compact.length >= 2 && compact.length <= 6) {
+    for (const degree of KNOWN_DEGREES) {
+      if (compact === degree) return degree;
+      if (compact.length >= 3 && Math.abs(compact.length - degree.length) <= 1 && levenshteinDist(compact, degree) <= 1) {
+        return degree;
+      }
+    }
+  }
+
+  return String(value).replace(/\s+/g, ' ').trim();
+}
+
+function extractCourseFromText(rawText) {
+  if (!rawText) return '';
+  const upper = rawText.toUpperCase();
+
+  // 1. Full degree names ("Bachelor of Computer Applications" → BCA)
+  for (const [pattern, abbr] of DEGREE_FULL_NAMES) {
+    if (pattern.test(upper)) return abbr;
+  }
+
+  // 2. Abbreviation tokens with OCR-error tolerance (BGA → BCA)
+  // Join dotted abbreviations first so "B.Sc" and "M.C.A." stay intact.
+  const tokens = upper.replace(/\.\s*/g, '').replace(/[^A-Z\s]/g, ' ').split(/\s+/).filter(t => t.length >= 2 && t.length <= 6);
+
+  let best = '';
+  let bestScore = 0;
+  for (const token of tokens) {
+    for (const degree of KNOWN_DEGREES) {
+      let score = 0;
+      if (token === degree) {
+        // Short degrees (BE, BA, MA) are only trusted when nothing stronger exists
+        score = degree.length <= 2 ? 2 : 3;
+      } else if (token.length >= 3 && Math.abs(token.length - degree.length) <= 1 && levenshteinDist(token, degree) <= 1) {
+        score = 2;
+      } else if (token.length >= 4 && (token.startsWith(degree) || degree.startsWith(token))) {
+        score = 1;
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        best = degree;
+      }
+    }
+  }
+
+  return bestScore >= 2 ? best : '';
+}
+
+function isPlausibleStudentName(value) {
+  if (!value) return false;
+  const cleaned = value.replace(/[^A-Za-z\s\.]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (cleaned.length < 3 || cleaned.length > 60) return false;
+  const words = cleaned.split(' ').filter(Boolean);
+  if (words.length < 1 || words.length > 5) return false;
+  if (/\d/.test(value)) return false;
+
+  const banned = /(college|university|institute|student|identity|card|course|degree|batch|year|roll|reg\b|date|birth|father|mother|address|phone|mobile|email|valid|signature|principal|department|semester|eligibility|affiliated|academic|govt|government|blood|library|hostel)/i;
+  if (banned.test(cleaned)) return false;
+
+  // Standalone boilerplate tokens (e.g. "USN SG CS" left over from a roll line)
+  if (/\b(usn|reg|roll|no|id|dob|sem|s\/o|d\/o|w\/o|pin|code|group|section)\b/i.test(cleaned)) return false;
+
+  return words.some(w => w.replace(/\./g, '').length >= 3);
+}
+
+// Repairs digit-for-letter OCR errors inside names (R4HUL → RAHUL)
+function cleanOcrName(value) {
+  return String(value || '')
+    .replace(/4/g, 'A')
+    .replace(/0/g, 'O')
+    .replace(/1/g, 'I')
+    .replace(/5/g, 'S')
+    .replace(/8/g, 'B')
+    .replace(/[^A-Za-z\s\.]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function extractStudentNameFromLines(lines, collegeName = '') {
+  const candidates = [];
+  const labelRe = /^(?:student\s*name|n[a4](?:m|rn)e\s*of\s*(?:the\s*)?student|n[a4](?:m|rn)e|holder|candidate)\s*[:\-]\s*(.+)$/i;
+  const collegeNorm = String(collegeName || '').toLowerCase();
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+
+    const labeled = line.match(labelRe);
+    if (labeled) {
+      const cleanedLabel = cleanOcrName(labeled[1]);
+      if (isPlausibleStudentName(cleanedLabel)) candidates.push(cleanedLabel);
+    }
+
+    // "Name" printed alone, value on the next line
+    if (/^(?:student\s*name|n[a4](?:m|rn)e|holder)\s*[:\-]?$/i.test(line) && lines[i + 1]) {
+      const cleanedNext = cleanOcrName(lines[i + 1]);
+      if (isPlausibleStudentName(cleanedNext)) candidates.push(cleanedNext);
+    }
+  }
+
+  if (candidates.length > 0) {
+    // Prefer the most complete (longest) plausible label value
+    candidates.sort((a, b) => b.trim().length - a.trim().length);
+    return candidates[0].replace(/\s+/g, ' ').trim();
+  }
+
+  // Fallback: a prominent 2–4 word title/upper-case line that is not boilerplate
+  for (const line of lines) {
+    if (/\d/.test(line)) continue; // never derive a name from a roll / date line
+    const cleaned = line.replace(/[^A-Za-z\s\.]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!isPlausibleStudentName(cleaned)) continue;
+    const words = cleaned.split(' ').filter(Boolean);
+    if (words.length < 2 || words.length > 4) continue;
+
+    // Never mistake an institution header for a student name
+    if (collegeNorm) {
+      const significantWords = words.map(w => w.toLowerCase()).filter(w => w.length >= 4);
+      if (significantWords.some(w => collegeNorm.includes(w))) continue;
+    }
+
+    return cleaned;
+  }
+
+  return '';
+}
 
 // College ID Card Field Extractor
 function extractFieldFromText(rawText) {
@@ -1187,8 +1574,12 @@ function extractFieldFromText(rawText) {
 
     // If candidate line is part of a multi-line header (e.g. line 0 is "Seshadripuram", line 1 is "First Grade College")
     if (bestCand.index > 0 && lines[bestCand.index - 1]) {
-      const prevLine = lines[bestCand.index - 1].replace(/[^a-zA-Z0-9\s]/g, ' ').trim();
-      if (prevLine.length >= 3 && !/identity|student|card|sign|govt|department|trust|educational/i.test(prevLine)) {
+      const prevLine = lines[bestCand.index - 1].replace(/[^a-zA-Z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+      const prevWords = prevLine.split(' ').filter(Boolean);
+      // Don't glue a person's name onto the institution header
+      const looksLikePersonName = prevWords.length >= 2 && prevWords.length <= 4 &&
+        isPlausibleStudentName(prevLine) && !/(college|university|institute|school|academy)/i.test(prevLine);
+      if (prevLine.length >= 3 && !looksLikePersonName && !/identity|student|card|sign|govt|department|trust|educational/i.test(prevLine)) {
         rawCollegeLine = prevLine + ' ' + rawCollegeLine;
       }
     }
@@ -1242,32 +1633,17 @@ function extractFieldFromText(rawText) {
   if (labeledCourseMatch && labeledCourseMatch[1]) {
     const rawCourse = labeledCourseMatch[1].split(/\n|\r|;|valid|roll|reg|usn|dob|date/i)[0].trim();
     if (rawCourse.length >= 2 && rawCourse.length <= 40) {
-      course = rawCourse.replace(/[^A-Za-z0-9\.\s\(\)\&\-\/]/g, '').trim();
+      course = canonicalizeCourseValue(rawCourse.replace(/[^A-Za-z0-9\.\s\(\)\&\-\/]/g, '').trim());
     }
   }
 
-  // Fallback to standalone degree recognition
+  // Fallback to standalone degree recognition (tolerates OCR misreads)
   if (!course) {
-    const coursePattern = /\b(B\.?C\.?A|M\.?C\.?A|B\.?Sc|M\.?Sc|B\.?Com|M\.?Com|B\.?Tech|M\.?Tech|B\.?E|MBA|BBA|B\.?A|M\.?A|Ph\.?D|PGDM|B\.?Pharm|M\.?Pharm|B\.?Ed|M\.?Ed|Diploma|Polytechnic|PUC)\b/gi;
-    const courseMatch = rawText.match(coursePattern);
-    if (courseMatch && courseMatch.length > 0) {
-      course = courseMatch[0].replace(/\./g, '').trim();
-    }
+    course = extractCourseFromText(rawText);
   }
 
   // ---- 3. STUDENT ROLL NO / USN / REG ID ----
-  const rollLabelPattern = /(?:roll\s*no\.?|reg(?:istration)?\s*no\.?|usn|id\s*no\.?|student\s*id|adm(?:ission)?\s*no\.?|enroll(?:ment)?\s*no\.?|htno|prn|urn|card\s*no|s\.?no)[:\s#]*([A-Z0-9\/\-]{4,22})/i;
-  const rollMatch = rawText.match(rollLabelPattern);
-  if (rollMatch) {
-    rollNo = rollMatch[1].replace(/[:\s#]/g, '').toUpperCase().trim();
-  } else {
-    // University USN/Roll formats: e.g. 1SG21CA001, 24CA018, 01FE20BCS001, 2021BCA045
-    const usnPattern = /\b([0-9][A-Z]{2}[0-9]{2}[A-Z]{2}[0-9]{3}|[0-9]{2}[A-Z]{2,4}[0-9]{3,6}|[A-Z]{2,4}[0-9]{4,8})\b/i;
-    const usnMatch = rawText.match(usnPattern);
-    if (usnMatch) {
-      rollNo = usnMatch[1].toUpperCase().trim();
-    }
-  }
+  rollNo = extractRollNumber(rawText);
 
   // ---- 4. ACADEMIC BATCH / VALIDITY / YEAR ----
   // ID cards typically have "Valid Upto: 2027", "Validity: 2024-2027", "Batch: 2024-2027" or "2025-26"
@@ -1315,12 +1691,7 @@ function extractFieldFromText(rawText) {
   }
 
   // ---- 5. STUDENT NAME DETECTION ----
-  const nameLabelPattern = /(?:student[\s\-]*name|name of student|holder|candidate|name)[:\s]+([A-Za-z]+(?: [A-Za-z]+){1,4})/i;
-  const nameMatch = rawText.match(nameLabelPattern);
-  if (nameMatch && nameMatch[1]) {
-    const cleaned = nameMatch[1].replace(/[^a-zA-Z\s]/g, '').trim();
-    if (cleaned.length >= 3) studentName = cleaned;
-  }
+  studentName = extractStudentNameFromLines(lines, college);
 
   // If label didn't match, check against the form's Full Name (cross-comparison)
   const formFullName = (document.getElementById('fullName')?.value || '').trim();
@@ -1835,9 +2206,14 @@ function populateOcrFields(data) {
       : '✅ ID Card Scan Complete — Course & Roll No Auto-Filled';
   }
   if (engineNote) {
-    engineNote.innerText = data.scanMethod === 'QR'
-      ? 'Verified from card digital QR barcode • Course & Roll No extracted'
-      : 'Extracted via High-Resolution AI OCR Neural Engine';
+    if (data.scanMethod === 'QR') {
+      engineNote.innerText = 'Verified from card digital QR barcode • Course & Roll No extracted';
+    } else {
+      const engineBits = ['Multi-pass AI OCR Neural Engine'];
+      if (data.ocrPasses) engineBits.push(`${data.ocrPasses} passes`);
+      if (data.ocrConfidence) engineBits.push(`Confidence ${data.ocrConfidence}%`);
+      engineNote.innerText = engineBits.join(' • ');
+    }
   }
 
   // Cross-compare College Name against manual entry (Anti-Cheat)
@@ -1900,19 +2276,35 @@ function populateOcrFields(data) {
   calculateTrustScore();
 }
 
-// QR / barcode scanner
+// QR / barcode scanner (tries several scales + inversion for small/dense cards)
 function scanQrCodeFromCanvas(canvas) {
-  try {
-    const ctx = canvas.getContext('2d');
-    const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    if (typeof jsQR !== 'undefined') {
-      let code = jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: "dontInvert" });
-      if (code && code.data && code.data.trim().length > 3) return code.data.trim();
-      code = jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: "onlyInvert" });
-      if (code && code.data && code.data.trim().length > 3) return code.data.trim();
+  if (typeof jsQR === 'undefined') return null;
+
+  const attempts = [];
+  for (const scale of [1, 0.5, 2]) {
+    if (scale === 1) {
+      attempts.push(canvas);
+      continue;
     }
-  } catch (err) {
-    console.warn("jsQR inspection note:", err.message);
+    const w = Math.max(1, Math.round(canvas.width * scale));
+    const h = Math.max(1, Math.round(canvas.height * scale));
+    if (w * h > 8000000) continue; // safety cap for very large scans
+    const scaled = document.createElement('canvas');
+    scaled.width = w;
+    scaled.height = h;
+    scaled.getContext('2d').drawImage(canvas, 0, 0, w, h);
+    attempts.push(scaled);
+  }
+
+  for (const target of attempts) {
+    try {
+      const ctx = target.getContext('2d');
+      const imgData = ctx.getImageData(0, 0, target.width, target.height);
+      const code = jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: 'attemptBoth' });
+      if (code && code.data && code.data.trim().length > 3) return code.data.trim();
+    } catch (err) {
+      console.warn('jsQR inspection note:', err.message);
+    }
   }
   return null;
 }
@@ -1998,8 +2390,10 @@ async function decodeImageWithOrientation(file) {
   return viaImg();
 }
 
-// 4. Adaptive Contrast & High-Frequency Image Preprocessing for College ID Cards
-function preprocessCanvasForOCR(sourceCanvas) {
+// 4. Adaptive Contrast & Image Preprocessing for College ID Cards
+// mode: 'enhanced' = sigmoidal histogram stretching (keeps grey anti-aliased glyphs)
+//       'binary'   = Otsu adaptive binarisation (great for faint text on laminated cards)
+function preprocessCanvasForOCR(sourceCanvas, mode = 'enhanced') {
   const out = document.createElement('canvas');
   out.width = sourceCanvas.width;
   out.height = sourceCanvas.height;
@@ -2010,16 +2404,58 @@ function preprocessCanvasForOCR(sourceCanvas) {
   const data = imgData.data;
   const len = data.length;
 
-  // Calculate luminance histogram (ITU-R BT.709)
+  // Calculate luminance values + histogram (ITU-R BT.709)
   let minLum = 255;
   let maxLum = 0;
   const lumArray = new Uint8ClampedArray(len / 4);
+  const histogram = new Uint32Array(256);
 
   for (let i = 0, j = 0; i < len; i += 4, j++) {
     const lum = Math.round(0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]);
     lumArray[j] = lum;
+    histogram[lum]++;
     if (lum < minLum) minLum = lum;
     if (lum > maxLum) maxLum = lum;
+  }
+
+  if (mode === 'binary') {
+    // Otsu's method: maximise inter-class variance to find the optimal threshold
+    const totalPixels = lumArray.length;
+    let sumAll = 0;
+    for (let t = 0; t < 256; t++) sumAll += t * histogram[t];
+
+    let sumBg = 0;
+    let weightBg = 0;
+    let maxVariance = -1;
+    let threshold = 128;
+
+    for (let t = 0; t < 256; t++) {
+      weightBg += histogram[t];
+      if (weightBg === 0) continue;
+      const weightFg = totalPixels - weightBg;
+      if (weightFg === 0) break;
+      sumBg += t * histogram[t];
+      const meanBg = sumBg / weightBg;
+      const meanFg = (sumAll - sumBg) / weightFg;
+      const variance = weightBg * weightFg * (meanBg - meanFg) * (meanBg - meanFg);
+      if (variance > maxVariance) {
+        maxVariance = variance;
+        threshold = t;
+      }
+    }
+
+    // Slight bias protects thin strokes printed on light plastic cards
+    threshold = Math.max(60, Math.min(210, threshold + 8));
+
+    for (let i = 0, j = 0; i < len; i += 4, j++) {
+      const v = lumArray[j] <= threshold ? 0 : 255;
+      data[i] = v;
+      data[i + 1] = v;
+      data[i + 2] = v;
+    }
+
+    ctx.putImageData(imgData, 0, 0);
+    return out;
   }
 
   const range = Math.max(maxLum - minLum, 45);
@@ -2044,48 +2480,121 @@ function preprocessCanvasForOCR(sourceCanvas) {
   return out;
 }
 
-// 5. Dual-Mode Tesseract OCR Runner (PSM 11 Sparse Text for Cards + PSM 3 Automatic Segmentation)
+// Rotates a canvas by 0/90/180/270 degrees (for sideways phone photos without EXIF)
+function rotateCanvas90(sourceCanvas, degrees) {
+  const normalized = ((degrees % 360) + 360) % 360;
+  if (normalized === 0) return sourceCanvas;
+
+  const out = document.createElement('canvas');
+  const swap = normalized === 90 || normalized === 270;
+  out.width = swap ? sourceCanvas.height : sourceCanvas.width;
+  out.height = swap ? sourceCanvas.width : sourceCanvas.height;
+
+  const ctx = out.getContext('2d');
+  ctx.translate(out.width / 2, out.height / 2);
+  ctx.rotate((normalized * Math.PI) / 180);
+  ctx.drawImage(sourceCanvas, -sourceCanvas.width / 2, -sourceCanvas.height / 2);
+  return out;
+}
+
+// Merges text buffers from several OCR passes, removing duplicate lines
+function mergeOcrTexts(texts) {
+  const seen = new Set();
+  const merged = [];
+
+  for (const text of texts) {
+    if (!text) continue;
+    for (const rawLine of String(text).split(/\r?\n/)) {
+      const line = rawLine.replace(/\s+/g, ' ').trim();
+      if (line.length < 2) continue;
+      const key = line.toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (key.length < 2 || seen.has(key)) continue;
+      seen.add(key);
+      merged.push(line);
+    }
+  }
+
+  return merged.slice(0, 160).join('\n');
+}
+
+// 5. Multi-Pass Tesseract OCR Runner
+// Strategy: sparse text (PSM 11) on the contrast-enhanced card, then on the
+// Otsu-binarised card. If Course / Roll No are still missing it escalates to
+// block mode (PSM 6), sideways re-scans, and finally full segmentation (PSM 3).
 async function runOCROnCanvas(canvas) {
-  const processedCanvas = preprocessCanvasForOCR(canvas);
+  const enhancedCanvas = preprocessCanvasForOCR(canvas, 'enhanced');
+  const binaryCanvas = preprocessCanvasForOCR(canvas, 'binary');
 
   const worker = await Tesseract.createWorker('eng', 1, {
     logger: m => {
       if (m.status === 'recognizing text') {
         const pct = Math.round((m.progress || 0) * 100);
-        setOcrProgress(30 + Math.round(pct * 0.65), `Scanning ID Card details… ${pct}%`);
+        setOcrProgress(Math.min(96, 50 + Math.round(pct * 0.4)), `Scanning ID Card details… ${pct}%`);
       }
     }
   });
 
-  // Layer 1: PSM 11 (Sparse text)
   await worker.setParameters({
-    tessedit_pageseg_mode: '11',
-    tessedit_ocr_engine_mode: '1',
-    preserve_interword_spaces: '1'
+    preserve_interword_spaces: '1',
+    user_defined_dpi: '300'
   });
 
-  let result = await worker.recognize(processedCanvas);
-  let text = (result && result.data && result.data.text) ? result.data.text : '';
+  const collectedTexts = [];
+  let bestConfidence = 0;
+  let passCount = 0;
 
-  // Layer 2: If text is sparse (< 40 chars), run fallback PSM 3
-  if (text.trim().length < 40) {
-    setOcrProgress(75, 'Deep scanning ID Card (Layer 2)…');
+  const recognise = async (targetCanvas, psm, label) => {
+    passCount++;
+    setOcrProgress(Math.min(96, 45 + passCount * 10), label);
     try {
-      await worker.setParameters({
-        tessedit_pageseg_mode: '3',
-        preserve_interword_spaces: '1'
-      });
-      const result2 = await worker.recognize(canvas);
-      if (result2 && result2.data && result2.data.text && result2.data.text.length > text.length) {
-        text = result2.data.text + '\n' + text;
+      await worker.setParameters({ tessedit_pageseg_mode: String(psm) });
+      const result = await worker.recognize(targetCanvas);
+      const text = (result && result.data && result.data.text) ? result.data.text : '';
+      const confidence = (result && result.data && result.data.confidence) || 0;
+      if (text.trim()) collectedTexts.push(text);
+      if (confidence > bestConfidence) bestConfidence = confidence;
+      return text;
+    } catch (passErr) {
+      console.warn(`OCR pass (PSM ${psm}) failed:`, passErr);
+      return '';
+    }
+  };
+
+  const needsMoreFields = text => {
+    const probe = extractFieldFromText(text);
+    return !probe.course || !probe.rollNo;
+  };
+
+  // Pass 1: sparse text on the contrast-enhanced card
+  let mergedText = mergeOcrTexts([await recognise(enhancedCanvas, 11, 'Scanning ID Card text (pass 1)…')]);
+
+  // Pass 2: sparse text on the binarised card (helps faint / laminated text)
+  mergedText = mergeOcrTexts([mergedText, await recognise(binaryCanvas, 11, 'Enhancing faint card text (pass 2)…')]);
+
+  // Pass 3: uniform text block (typical for neatly printed ID cards)
+  if (needsMoreFields(mergedText)) {
+    mergedText = mergeOcrTexts([mergedText, await recognise(enhancedCanvas, 6, 'Deep scanning ID Card (pass 3)…')]);
+  }
+
+  // Pass 4: sideways photo without EXIF orientation (rotate and retry)
+  if (needsMoreFields(mergedText)) {
+    const letterCount = (mergedText.match(/[A-Za-z]/g) || []).length;
+    if (letterCount < 120) {
+      for (const degrees of [90, 270]) {
+        const rotated = rotateCanvas90(enhancedCanvas, degrees);
+        mergedText = mergeOcrTexts([mergedText, await recognise(rotated, 11, `Re-orienting ID Card (${degrees}°)…`)]);
+        if (!needsMoreFields(mergedText)) break;
       }
-    } catch (e) {
-      console.warn('OCR Layer 2 fallback notice:', e);
     }
   }
 
+  // Pass 5: final automatic segmentation fallback
+  if (needsMoreFields(mergedText)) {
+    mergedText = mergeOcrTexts([mergedText, await recognise(enhancedCanvas, 3, 'Final neural scan (pass 5)…')]);
+  }
+
   await worker.terminate();
-  return text;
+  return { text: mergedText, confidence: Math.round(bestConfidence), passes: passCount };
 }
 
 async function handleReceiptUpload(event) {
@@ -2172,9 +2681,10 @@ async function processIdCardFile(file) {
       }
     }
 
-    // Step 2: Fallback to Advanced Dual-Layer AI OCR
+    // Step 2: Fallback to Multi-Pass AI OCR Engine
     setOcrProgress(45, 'Scanning card text via Neural OCR…');
-    const rawText = await runOCROnCanvas(canvas);
+    const ocrResult = await runOCROnCanvas(canvas);
+    const rawText = (ocrResult && ocrResult.text) || '';
     setOcrProgress(100, 'ID Card scan complete.');
 
     if (!rawText || rawText.trim().length < 15) {
@@ -2183,7 +2693,13 @@ async function processIdCardFile(file) {
     }
 
     const extracted = extractFieldFromText(rawText);
-    populateOcrFields({ ...extracted, rawText, scanMethod: 'OCR' });
+    populateOcrFields({
+      ...extracted,
+      rawText,
+      scanMethod: 'OCR',
+      ocrConfidence: ocrResult.confidence,
+      ocrPasses: ocrResult.passes
+    });
 
   } catch (err) {
     console.error('ID Card OCR Error:', err);
@@ -2197,6 +2713,16 @@ const processReceiptFile = processIdCardFile;
 // 9. FINAL REGISTRATION & FIRESTORE DATABASE STORAGE
 async function handleRegistrationSubmit(event) {
   event.preventDefault();
+
+  // Wizard guard: validate steps in order and jump to the first invalid one
+  for (let step = 1; step <= WIZARD_TOTAL_STEPS; step++) {
+    if (!validateWizardStep(step, { silent: true })) {
+      currentWizardStep = step;
+      updateWizardUI();
+      validateWizardStep(step);
+      return;
+    }
+  }
 
   const honeypot = document.getElementById('honeypotTrap').value;
   if (honeypot) {
@@ -2238,36 +2764,42 @@ async function handleRegistrationSubmit(event) {
 
   // Section 2 validations
   if (!manualCollege || manualCollege.length < 3) {
+    wizardGoToStep(2);
     showAlert('Please enter your College / University Name under Section 2.');
     document.getElementById('manualCollegeName')?.focus();
     return;
   }
 
   if (!manualBatch || manualBatch.length < 2) {
+    wizardGoToStep(2);
     showAlert('Please enter your Academic Batch / Passout Year under Section 2 (e.g. 2024-2027 or 2025).');
     document.getElementById('manualBatchYear')?.focus();
     return;
   }
 
   if (!favouriteSport || !ambition) {
+    wizardGoToStep(3);
     showAlert('Please answer both Security Questions (Favourite Sport & Ambition) for password recovery.');
     return;
   }
 
   // Section 4: College ID Card is mandatory
   if (!isIdCardScanned && !isReceiptScanned) {
+    wizardGoToStep(2);
     showAlert('⚠️ College ID Card is mandatory. Please upload and scan your Student ID Card under Section 4 before registering.');
     document.getElementById('receiptUploadArea')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     return;
   }
 
   if (!courseVal) {
+    wizardGoToStep(2);
     showAlert('Please specify your Course / Degree in the ID Card verification section.');
     document.getElementById('ocrCourse')?.focus();
     return;
   }
 
   if (!rollNoVal) {
+    wizardGoToStep(2);
     showAlert('Please specify your Student Roll No / USN / Reg ID in the ID Card verification section.');
     document.getElementById('ocrRollNo')?.focus();
     return;
@@ -2276,6 +2808,7 @@ async function handleRegistrationSubmit(event) {
   // ANTI-CHEAT CHECK 1: College Name Comparison
   // If the user's entered college clearly contradicts the ID card institution, BLOCK registration!
   if (ocrCollegeMatchStatus === 'mismatch') {
+    wizardGoToStep(2);
     showAlert('🚨 College Name Mismatch: The college on your uploaded ID Card does not match the College Name you entered. Please enter your genuine college name or upload your own College ID Card.');
     document.getElementById('ocrCollegeMatchBadge')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     return;
@@ -2284,22 +2817,26 @@ async function handleRegistrationSubmit(event) {
   // ANTI-CHEAT CHECK 2: Student Name Comparison
   // Block registration if OCR found a name on the ID card that clearly does not match
   if (ocrNameMatchStatus === 'mismatch') {
+    wizardGoToStep(2);
     showAlert('🚨 Name Mismatch: The name detected on your College ID Card does not match the Full Name you entered. Please correct your Full Name or upload your own College ID Card.');
     document.getElementById('ocrNameMatchBadge')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     return;
   }
 
   if (!isCloudflareVerified) {
+    wizardGoToStep(3);
     showAlert('Please complete the Cloudflare Anti-Bot challenge.');
     return;
   }
 
   if (password !== confirmPassword) {
+    wizardGoToStep(3);
     showAlert('Passwords do not match.');
     return;
   }
 
   if (password.length < 6) {
+    wizardGoToStep(3);
     showAlert('Password must be at least 6 characters.');
     return;
   }
@@ -2312,6 +2849,7 @@ async function handleRegistrationSubmit(event) {
   // 1. Verify Unique Gmail Address
   const isEmailTaken = await isEmailAlreadyRegistered(email);
   if (isEmailTaken) {
+    wizardGoToStep(1);
     showAlert(`❌ Duplicate Email: The Gmail address '${email}' is already registered in IntraWorld. Please sign in or use another email.`);
     submitBtn.disabled = false;
     submitBtn.innerText = '🛡️ Create Student Account';
@@ -2331,6 +2869,7 @@ async function handleRegistrationSubmit(event) {
 
   const isPhoneTaken = await isPhoneAlreadyRegistered(cleanPhone);
   if (isPhoneTaken) {
+    wizardGoToStep(1);
     showAlert(`❌ Duplicate Mobile Number: '+91 ${cleanPhone}' is already registered in IntraWorld. Each student must register with a unique mobile number.`);
     submitBtn.disabled = false;
     submitBtn.innerText = '🛡️ Create Student Account';
@@ -2342,6 +2881,7 @@ async function handleRegistrationSubmit(event) {
   if (rollNoVal) {
     const isRollTaken = await isRegIdAlreadyRegistered(rollNoVal);
     if (isRollTaken) {
+      wizardGoToStep(2);
       showAlert(`❌ Duplicate Student Roll No: The USN / Roll No '${rollNoVal}' is already registered in IntraWorld. Each student must have a unique roll number.`);
       submitBtn.disabled = false;
       submitBtn.innerText = '🛡️ Create Student Account';
@@ -2426,15 +2966,24 @@ async function handleRegistrationSubmit(event) {
   // If hashing is unavailable (insecure context), keep the legacy field so login still works
   if (!passwordHash) studentRecord.password = password;
 
-  if (db) {
-    try {
-      await db.collection("registrations").add(studentRecord);
-      await db.collection("students").add(studentRecord);
-      await db.collection("users").doc(email.toLowerCase()).set(studentRecord, { merge: true });
-      console.log("Student record written to Firestore registrations and users!");
-    } catch (firestoreErr) {
-      console.warn("Firestore write note:", firestoreErr.message);
-    }
+  if (!db) {
+    showAlert('The database is not available right now. Please refresh the page and try again.');
+    submitBtn.disabled = false;
+    submitBtn.innerText = '🛡️ Create Student Account';
+    return;
+  }
+
+  try {
+    await db.collection("registrations").add(studentRecord);
+    await db.collection("students").add(studentRecord);
+    await db.collection("users").doc(email.toLowerCase()).set(studentRecord, { merge: true });
+    console.log("Student record written to Firestore registrations and users!");
+  } catch (firestoreErr) {
+    console.error("Registration write failed:", firestoreErr);
+    showAlert('We could not save your profile. Please check your connection and try again.');
+    submitBtn.disabled = false;
+    submitBtn.innerText = '🛡️ Create Student Account';
+    return;
   }
 
   renderSuccessScreen(fullName, gender, email, formattedPhone, trustScore);
@@ -2474,6 +3023,7 @@ function renderSuccessScreen(fullName, gender, email, phone, trustScore) {
 }
 
 window.addEventListener('DOMContentLoaded', () => {
+  updateWizardUI();
   calculateTrustScore();
 
   // Strict numeric-only restriction on mobile number (reject letters, symbols, spaces, auto-handle +91 / 0 on paste/input)

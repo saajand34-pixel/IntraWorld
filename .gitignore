@@ -1,2 +1,4 @@
-Intraworld.env
+.env
+IntraWorld.env
 node_modules
+public/js/*.local.js

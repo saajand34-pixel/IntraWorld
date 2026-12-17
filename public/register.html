@@ -378,6 +378,55 @@
     @keyframes spin {
       to { transform: rotate(360deg); }
     }
+
+    /* ================= 3-STEP WIZARD ================= */
+    .wizard-head { margin: 6px 0 26px; }
+    .wizard-steps { display: flex; align-items: flex-start; justify-content: space-between; }
+    .wizard-step-item {
+      display: flex; flex-direction: column; align-items: center; gap: 7px;
+      flex: 0 0 auto; width: 100px; text-align: center;
+    }
+    .wizard-dot {
+      width: 36px; height: 36px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 700;
+      background: #f1f5f9; color: #64748b; border: 2px solid #cbd5e1;
+      transition: all 0.25s ease;
+    }
+    .wizard-step-item.active .wizard-dot {
+      background: #800020; border-color: #800020; color: #ffffff;
+      box-shadow: 0 0 0 4px rgba(128, 0, 32, 0.12);
+    }
+    .wizard-step-item.done .wizard-dot { background: #059669; border-color: #059669; color: #ffffff; }
+    .wizard-label { font-size: 11px; font-weight: 600; color: #64748b; line-height: 1.25; }
+    .wizard-step-item.active .wizard-label { color: #800020; font-weight: 700; }
+    .wizard-step-item.done .wizard-label { color: #059669; }
+    .wizard-line {
+      flex: 1; height: 3px; background: #e2e8f0; border-radius: 999px;
+      margin: 17px 6px 0; overflow: hidden;
+    }
+    .wizard-line span {
+      display: block; height: 100%; width: 0%; background: #800020;
+      border-radius: 999px; transition: width 0.3s ease;
+    }
+    .wizard-step-counter {
+      text-align: center; font-size: 10.5px; color: #64748b; margin-top: 12px;
+      font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    }
+    .wizard-panel { display: none; }
+    .wizard-panel.active { display: block; animation: wizardFade 0.25s ease; }
+    @keyframes wizardFade {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .wizard-nav { display: flex; gap: 12px; align-items: stretch; margin-top: 24px; }
+    .wizard-nav .btn { padding: 13px 18px; }
+    .wizard-nav #wizardNextBtn, .wizard-nav #submitBtn { flex: 1; }
+    .wizard-nav #submitBtn { margin-top: 0; width: auto; }
+    @media (max-width: 600px) {
+      .wizard-step-item { width: 74px; }
+      .wizard-label { font-size: 9.5px; }
+    }
   </style>
 </head>
 <body>
@@ -478,13 +527,37 @@
         <span id="alertMsg"></span>
       </div>
 
-      <form id="studentRegistrationForm" onsubmit="handleRegistrationSubmit(event)">
+      <!-- 3-STEP WIZARD INDICATOR -->
+      <div class="wizard-head">
+        <div class="wizard-steps">
+          <div class="wizard-step-item active" data-step="1">
+            <div class="wizard-dot">1</div>
+            <div class="wizard-label">Personal Info</div>
+          </div>
+          <div class="wizard-line"><span></span></div>
+          <div class="wizard-step-item" data-step="2">
+            <div class="wizard-dot">2</div>
+            <div class="wizard-label">Academic &amp; ID Card</div>
+          </div>
+          <div class="wizard-line"><span></span></div>
+          <div class="wizard-step-item" data-step="3">
+            <div class="wizard-dot">3</div>
+            <div class="wizard-label">Security &amp; Password</div>
+          </div>
+        </div>
+        <div class="wizard-step-counter" id="wizardStepCounter">Step 1 of 3</div>
+      </div>
+
+      <form id="studentRegistrationForm" novalidate onsubmit="handleRegistrationSubmit(event)">
         
         <input type="text" id="honeypotTrap" style="display: none;" tabindex="-1" autocomplete="off">
 
+        <!-- ================= STEP 1: PERSONAL INFO ================= -->
+        <section class="wizard-panel active" data-step="1">
+
         <!-- 1. PERSONAL INFORMATION -->
         <div class="form-section-title">
-          <span>1. Student Contact &amp; Identity</span>
+          <span>Student Contact &amp; Identity</span>
         </div>
 
         <div class="form-row">
@@ -562,9 +635,14 @@
           <div id="smsStatusMsg" class="status-msg"></div>
         </div>
 
-        <!-- 2. COLLEGE & ACADEMIC INFORMATION (MANUAL ENTRY) -->
+        </section>
+
+        <!-- ================= STEP 2: ACADEMIC & ID CARD ================= -->
+        <section class="wizard-panel" data-step="2">
+
+        <!-- COLLEGE & ACADEMIC INFORMATION (MANUAL ENTRY) -->
         <div class="form-section-title">
-          <span>2. College &amp; Academic Information <span style="font-size: 10.5px; color: #64748b; font-weight: 400;">(Manual Entry)</span></span>
+          <span>College &amp; Academic Information <span style="font-size: 10.5px; color: #64748b; font-weight: 400;">(Manual Entry)</span></span>
         </div>
 
         <div class="form-row">
@@ -585,32 +663,9 @@
           </div>
         </div>
 
-        <!-- 3. SECURITY PURPOSE QUESTIONS (FOR ACCOUNT RECOVERY) -->
+        <!-- STUDENT COLLEGE ID CARD SCAN (MANDATORY) -->
         <div class="form-section-title">
-          <span>3. Security Recovery Questions</span>
-        </div>
-
-        <div class="form-row">
-          <div class="form-group">
-            <label>Favourite Sport <span class="req">*</span> <span class="helper">(Case-Insensitive)</span></label>
-            <div class="input-wrapper">
-              <span class="input-icon"></span>
-              <input type="text" id="favouriteSport" required placeholder="e.g. Cricket, Football, Chess" oninput="calculateTrustScore()">
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label>Primary Ambition <span class="req">*</span> <span class="helper">(Case-Insensitive)</span></label>
-            <div class="input-wrapper">
-              <span class="input-icon"></span>
-              <input type="text" id="ambition" required placeholder="e.g. Software Engineer, IAS" oninput="calculateTrustScore()">
-            </div>
-          </div>
-        </div>
-
-        <!-- 4. STUDENT COLLEGE ID CARD SCAN (MANDATORY) -->
-        <div class="form-section-title">
-          <span>🪪 4. Student College ID Card Scan <span style="font-size: 10.5px; color: #800020; font-weight: 500;">(Mandatory — Auto-Fills Course &amp; Roll No)</span></span>
+          <span>🪪 Student College ID Card Scan <span style="font-size: 10.5px; color: #800020; font-weight: 500;">(Mandatory — Auto-Fills Course &amp; Roll No)</span></span>
         </div>
 
         <div id="receiptUploadArea" style="border: 1.5px dashed rgba(128, 0, 32, 0.35); border-radius: 14px; padding: 22px; background: #ffffff; text-align: center; cursor: pointer; transition: all 0.2s;" onclick="document.getElementById('feesReceiptFile').click()" ondragover="event.preventDefault(); this.style.borderColor='#800020';" ondragleave="this.style.borderColor='rgba(128, 0, 32, 0.35)';" ondrop="handleReceiptDrop(event)">
@@ -684,9 +739,37 @@
 
         <div id="ocrErrorMsg" style="display: none; margin-top: 10px; font-size: 12px; color: #dc2626; background: rgba(220, 38, 38, 0.08); border: 1px solid rgba(220, 38, 38, 0.25); border-radius: 10px; padding: 10px 14px;"></div>
 
-        <!-- 5. ANTI-BOT SECURITY -->
+        </section>
+
+        <!-- ================= STEP 3: SECURITY & PASSWORD ================= -->
+        <section class="wizard-panel" data-step="3">
+
+        <!-- SECURITY PURPOSE QUESTIONS (FOR ACCOUNT RECOVERY) -->
         <div class="form-section-title">
-          <span>⚡ 5. Anti-Bot Security Challenge</span>
+          <span>Security Recovery Questions</span>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Favourite Sport <span class="req">*</span> <span class="helper">(Case-Insensitive)</span></label>
+            <div class="input-wrapper">
+              <span class="input-icon"></span>
+              <input type="text" id="favouriteSport" required placeholder="e.g. Cricket, Football, Chess" oninput="calculateTrustScore()">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Primary Ambition <span class="req">*</span> <span class="helper">(Case-Insensitive)</span></label>
+            <div class="input-wrapper">
+              <span class="input-icon"></span>
+              <input type="text" id="ambition" required placeholder="e.g. Software Engineer, IAS" oninput="calculateTrustScore()">
+            </div>
+          </div>
+        </div>
+
+        <!-- ANTI-BOT SECURITY -->
+        <div class="form-section-title">
+          <span>⚡ Anti-Bot Security Challenge</span>
         </div>
 
         <div class="cloud-flare-box" id="cfBoxWrap" onclick="triggerCloudflareCheck()">
@@ -702,9 +785,9 @@
           <div style="font-size: 11px; font-family: 'JetBrains Mono', monospace; color: #64748b;">Cloudflare</div>
         </div>
 
-        <!-- 6. PASSWORD -->
+        <!-- PASSWORD -->
         <div class="form-section-title">
-          <span>6. Password</span>
+          <span>Password</span>
         </div>
 
         <div class="form-row">
@@ -728,10 +811,16 @@
           </div>
         </div>
 
-        <!-- SUBMIT BUTTON -->
-        <button type="submit" id="submitBtn" class="btn btn-submit">
-           Create Student Account
-        </button>
+        </section>
+
+        <!-- WIZARD NAVIGATION -->
+        <div class="wizard-nav">
+          <button type="button" id="wizardBackBtn" class="btn btn-secondary hidden" onclick="wizardGoBack()">← Back</button>
+          <button type="button" id="wizardNextBtn" class="btn btn-cyan" onclick="wizardGoNext()">Continue →</button>
+          <button type="submit" id="submitBtn" class="btn btn-submit hidden">
+            Create Student Account
+          </button>
+        </div>
 
         <!-- SIGN IN LINK -->
         <div class="signin-footer">
@@ -769,7 +858,8 @@
     </div>
   </div>
 
+  <script src="js/firebase-config-data.js"></script>
   <script src="js/app-config.js"></script>
-  <script src="js/register.js?v=39.0"></script>
+  <script src="js/register.js?v=40.0"></script>
 </body>
 </html>

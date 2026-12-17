@@ -35,22 +35,11 @@ async function sha256Hex(message) {
     }
 }
 
-// Admin credentials are checked as SHA-256 hashes only (no plaintext passwords in the client bundle)
-const ADMIN_HASHES = [
-    "d10435560c9675ad162bde3213f107af2cce8371990745ed9a97780ed5408235", // intra.2026
-    "240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9", // admin123
-    "7676aaafb027c825bd9abab78b234070e702752f625b752e55e55b48e607e358", // admin@123
-    "8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918", // admin
-    "7dab6d00cd3dd21eb2f87bc4a01c567513a0529b283a7424d050ed66ae9c401e", // saajan18
-    "77c6322a2f58fcad4d9db4dba1e46163641317096f4af2727601c9b9cd7a3170"  // saajan
-];
-
-// Creator-account fallback accepts only these older credentials
-const CREATOR_FALLBACK_HASHES = [
-    "7dab6d00cd3dd21eb2f87bc4a01c567513a0529b283a7424d050ed66ae9c401e", // saajan18
-    "240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9", // admin123
-    "8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918"  // admin
-];
+// No admin credentials are stored in the repository.
+// Firebase Auth is the primary administrator sign-in path. Optional legacy hashes
+// can be supplied at runtime by a local, gitignored script (see admin-access.local.js).
+const ADMIN_HASHES = Array.isArray(window.INTRAWORLD_ADMIN_HASHES) ? window.INTRAWORLD_ADMIN_HASHES : [];
+const CREATOR_FALLBACK_HASHES = Array.isArray(window.INTRAWORLD_CREATOR_HASHES) ? window.INTRAWORLD_CREATOR_HASHES : [];
 
 document.addEventListener("DOMContentLoaded", () => {
     const loginForm = document.getElementById("loginForm");
@@ -118,8 +107,20 @@ document.addEventListener("DOMContentLoaded", () => {
             // 1. ADMIN AUTHENTICATION
             const isAdminAccount = email === "admin@intraworld.com" || email === "admin";
             if (isAdminAccount) {
+                // Prefer a real Firebase Auth session for administrators.
+                let adminAuthOk = false;
+                if (auth) {
+                    try {
+                        await signInWithEmailAndPassword(auth, email, password);
+                        adminAuthOk = true;
+                    } catch (authErr) {
+                        console.warn("Admin Auth sign-in note:", authErr.code || authErr.message);
+                    }
+                }
+
+                // Legacy fallback for admins who have not migrated to Firebase Auth yet.
                 const inputHash = await sha256Hex(password);
-                const isPasswordValid = ADMIN_HASHES.includes(inputHash);
+                const isPasswordValid = adminAuthOk || ADMIN_HASHES.includes(inputHash);
 
                 if (!isPasswordValid) {
                     showAlert("Incorrect password for Administrator account.");

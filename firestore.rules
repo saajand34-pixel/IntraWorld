@@ -23,9 +23,9 @@ service cloud.firestore {
       );
     }
 
-    // System configuration is read-only for clients
+    // System configuration may contain API keys, so only signed-in clients can read it.
     match /system_config/{doc} {
-      allow read: if true;
+      allow read: if isAuthenticated();
       allow write: if false;
     }
 
