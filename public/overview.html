@@ -143,6 +143,16 @@
 
         .btn-ghost:hover { background: var(--maroon-soft); transform: translateY(-2px); }
 
+        .btn-name {
+            font-family: inherit;
+            cursor: pointer;
+            color: var(--maroon);
+            border-color: var(--maroon-line-strong);
+            background: transparent;
+        }
+
+        .btn-name:hover { background: var(--maroon-soft); transform: translateY(-2px); }
+
         .btn-lg { padding: 13px 24px; font-size: 14px; }
 
         /* ================= SIDE RAIL ================= */
@@ -267,14 +277,54 @@
         /* ================= TITLE SLIDE ================= */
         .title-slide { text-align: center; }
 
-        /* Keep the opening slide tucked under the fixed top bar instead of
-           floating in the middle of a tall viewport */
+        /* One slide at a time: only the active slide is shown in the viewport */
         @media screen {
-            #slide-1 {
+            html, body {
+                height: 100%;
+                overflow: hidden;
+            }
+
+            .deck {
+                height: 100vh;
+                height: 100dvh;
+                padding-top: 0;
+                overflow: hidden;
+            }
+
+            .slide {
+                display: none;
+                height: 100vh;
+                height: 100dvh;
                 min-height: 0;
                 align-items: flex-start;
-                padding-top: 18px;
-                padding-bottom: 48px;
+                padding: 90px 28px 82px;
+                overflow-x: hidden;
+                overflow-y: auto;
+                scrollbar-width: thin;
+            }
+
+            .slide.is-active { display: flex; }
+
+            .slide-inner {
+                margin-top: auto;
+                margin-bottom: auto;
+            }
+
+            .slide.is-fitted {
+                align-items: center;
+                justify-content: center;
+                overflow: hidden;
+            }
+
+            .slide.is-fitted .slide-inner {
+                flex-shrink: 0;
+                margin: 0;
+                transform-origin: center center;
+            }
+
+            #slide-1 {
+                padding-top: 84px;
+                padding-bottom: 76px;
             }
         }
 
@@ -334,34 +384,7 @@
 
         .title-chips i { color: var(--maroon); }
 
-        .scroll-hint {
-            display: inline-flex;
-            align-items: center;
-            gap: 9px;
-            font-size: 11px;
-            font-weight: 800;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
-            color: var(--dim);
-        }
-
-        .scroll-hint i {
-            width: 28px;
-            height: 28px;
-            border-radius: 50%;
-            border: 1px solid var(--line);
-            background: #fff;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            color: var(--maroon);
-            animation: nudge 1.8s ease-in-out infinite;
-        }
-
-        @keyframes nudge {
-            0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(4px); }
-        }
+        .title-chips span[hidden] { display: none; }
 
         /* ================= CONTENT CARDS ================= */
         .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
@@ -861,6 +884,200 @@
 
         .deck-counter strong { color: var(--maroon); font-size: 14px; }
 
+        /* ================= SLIDE CONTROLS ================= */
+        .deck-nav {
+            position: fixed;
+            left: 50%;
+            bottom: 20px;
+            transform: translateX(-50%);
+            z-index: 90;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.94);
+            border: 1px solid var(--line);
+            box-shadow: var(--shadow-md);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        .deck-nav-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 8px 14px;
+            border-radius: 999px;
+            border: none;
+            background: transparent;
+            color: var(--maroon);
+            font-family: inherit;
+            font-size: 11.5px;
+            font-weight: 800;
+            letter-spacing: 0.02em;
+            cursor: pointer;
+            transition: background 0.2s ease, color 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        .deck-nav-btn:hover:not(:disabled) { background: var(--maroon-soft); }
+        .deck-nav-btn:focus-visible { outline: 2px solid var(--maroon); outline-offset: 2px; }
+        .deck-nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+        .deck-nav-btn.deck-nav-next {
+            background: var(--maroon);
+            color: #fff;
+            box-shadow: 0 6px 16px rgba(128, 0, 32, 0.2);
+        }
+
+        .deck-nav-btn.deck-nav-next:hover:not(:disabled) {
+            background: var(--maroon-hover);
+            transform: translateY(-1px);
+        }
+
+        .deck-nav-btn.deck-nav-next:disabled {
+            background: #cbd5e1;
+            box-shadow: none;
+            opacity: 0.7;
+        }
+
+        /* ================= NAME PROMPT ================= */
+        body.name-modal-open { overflow: hidden; }
+
+        .name-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 200;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+        }
+
+        .name-modal[hidden] { display: none; }
+
+        .name-dialog {
+            position: relative;
+            width: 100%;
+            max-width: 460px;
+            max-height: calc(100vh - 40px);
+            overflow-y: auto;
+            padding: 28px 24px 22px;
+            border-radius: 22px;
+            border: 1px solid var(--line);
+            background: #fff;
+            box-shadow: 0 30px 80px rgba(15, 23, 42, 0.3);
+            text-align: center;
+        }
+
+        .name-dialog > .eyebrow { margin-bottom: 12px; }
+
+        .name-dialog h2 {
+            font-family: var(--font-display);
+            font-size: clamp(1.5rem, 4vw, 1.9rem);
+            line-height: 1.1;
+            letter-spacing: -0.03em;
+            color: var(--ink);
+            margin-bottom: 8px;
+        }
+
+        .name-dialog > p {
+            font-size: 13px;
+            line-height: 1.55;
+            color: var(--muted);
+            margin-bottom: 20px;
+        }
+
+        .name-modal-close {
+            position: absolute;
+            top: 14px;
+            right: 14px;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 1px solid var(--line);
+            background: #fff;
+            color: var(--muted);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+        }
+
+        .name-modal-close[hidden] { display: none; }
+        .name-modal-close:hover { background: var(--maroon-soft); border-color: var(--maroon-line); color: var(--maroon); }
+
+        .name-options { display: grid; gap: 10px; }
+
+        .name-option {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            width: 100%;
+            padding: 13px 15px;
+            border-radius: 14px;
+            border: 1.5px solid var(--line);
+            background: #fff;
+            font-family: inherit;
+            text-align: left;
+            cursor: pointer;
+            transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+        }
+
+        .name-option:hover,
+        .name-option:focus-visible {
+            border-color: var(--maroon);
+            background: var(--maroon-soft);
+            box-shadow: var(--shadow-sm);
+            transform: translateY(-1px);
+            outline: none;
+        }
+
+        .name-option-avatar {
+            width: 42px;
+            height: 42px;
+            flex-shrink: 0;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--maroon), #b13a55);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-display);
+            font-size: 14px;
+            font-weight: 800;
+            box-shadow: 0 6px 14px rgba(128, 0, 32, 0.18);
+        }
+
+        .name-option-text { display: flex; flex-direction: column; }
+        .name-option-text strong { font-family: var(--font-display); font-size: 14.5px; color: var(--ink); }
+        .name-option-text small { font-size: 11px; font-weight: 600; letter-spacing: 0.03em; color: var(--muted); }
+
+        .name-option > i {
+            margin-left: auto;
+            color: var(--maroon);
+            font-size: 12px;
+            opacity: 0.45;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        .name-option:hover > i,
+        .name-option:focus-visible > i { opacity: 1; transform: translateX(2px); }
+
+        .name-dialog .name-modal-note {
+            margin: 16px 0 0;
+            font-size: 10.5px;
+            line-height: 1.5;
+            color: var(--dim);
+        }
+
+        .name-modal-note i { color: var(--maroon); margin-right: 4px; }
+
         /* ================= RESPONSIVE ================= */
         @media (max-width: 1024px) {
             .deck-rail { display: none; }
@@ -870,15 +1087,24 @@
 
         @media (max-width: 760px) {
             .deck-topbar-label { display: none; }
-            .slide { padding: 56px 18px; min-height: auto; }
+            .slide { padding: 72px 18px 74px; }
+            #slide-1 { padding: 68px 18px 72px; }
             .slide-num { top: -18px; }
             .grid-3, .grid-2, .team-grid, .stack-grid, .ai-grid, .split { grid-template-columns: 1fr; }
             .arch-tags { display: none; }
             .deck-counter { right: 12px; bottom: 12px; }
+            .deck-nav { bottom: 12px; }
+            .btn-name { padding: 9px 11px; }
+            .btn-name span { display: none; }
             .deck-topbar { top: 8px; width: calc(100% - 20px); padding: 7px 8px 7px 13px; }
             .deck-topbar-actions .btn-ghost { display: none; }
             .title-slide h1 { font-size: clamp(2.6rem, 14vw, 4rem); }
-            .slide { scroll-margin-top: 70px; }
+        }
+
+        @media (max-width: 420px) {
+            .deck-nav-btn { padding: 9px 12px; }
+            .deck-nav-btn span { display: none; }
+            .name-dialog { padding: 24px 16px 18px; }
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -892,7 +1118,7 @@
 
         /* ================= PRINT → PDF ================= */
         @media print {
-            .deck-topbar, .deck-rail, .deck-counter, .scroll-hint { display: none !important; }
+            .deck-topbar, .deck-rail, .deck-counter, .deck-nav, .btn-name, .name-modal { display: none !important; }
             .deck { padding-top: 0; }
             .slide {
                 min-height: auto;
@@ -901,6 +1127,11 @@
                 break-after: page;
                 border: none !important;
                 background: #fff !important;
+            }
+            .slide-inner {
+                transform: none !important;
+                width: auto !important;
+                max-width: 1060px !important;
             }
             .slide:last-child { page-break-after: auto; }
             .slide-num { color: rgba(128, 0, 32, 0.12); }
@@ -916,6 +1147,9 @@
     <header class="deck-topbar">
         <div class="deck-topbar-label">Project Overview &bull; Presentation</div>
         <div class="deck-topbar-actions">
+            <button type="button" class="btn btn-name" id="changeNameBtn" title="Change name">
+                <i class="fa-solid fa-user-pen"></i> <span id="changeNameLabel">Your name</span>
+            </button>
             <a href="index.html" class="btn btn-ghost"><i class="fa-solid fa-arrow-left"></i> Home</a>
             <a href="register.html" class="btn btn-primary"><i class="fa-solid fa-graduation-cap"></i> Join</a>
         </div>
@@ -927,21 +1161,20 @@
     <main class="deck" id="deck">
 
         <!-- ============ 1. TITLE ============ -->
-        <section class="slide" id="slide-1" data-title="Title">
+        <section class="slide is-active" id="slide-1" data-title="Title">
             <div class="slide-inner title-slide">
                 <img src="logo.png" alt="IntraWorld logo" class="title-logo">
                 <span class="eyebrow"><i class="fa-solid fa-award"></i> College Final Project &bull; 2026</span>
                 <h1>Intra<span>World</span></h1>
                 <p class="title-sub">The verified campus network for higher education &mdash; where every account is tied to a real college identity.</p>
                 <div class="title-chips">
-                    <span><i class="fa-solid fa-user"></i> Saajan D &bull; U18GG24S0228</span>
-                    <span><i class="fa-solid fa-user"></i> Jamwanth C &bull; U18GG24S0064</span>
-                    <span><i class="fa-solid fa-user"></i> Mandapati Vinil &bull; U18GG24S0020</span>
+                    <span data-member="saajan"><i class="fa-solid fa-user"></i> Saajan D &bull; U18GG24S0228</span>
+                    <span data-member="jamwanth"><i class="fa-solid fa-user"></i> Jamwanth C &bull; U18GG24S0064</span>
+                    <span data-member="vinil"><i class="fa-solid fa-user"></i> Mandapati Vinil &bull; U18GG24S0020</span>
                     <span><i class="fa-solid fa-graduation-cap"></i> BCA &bull; 5th Semester</span>
                     <span><i class="fa-solid fa-user-tie"></i> Guide: Asst Prof Chirag D</span>
                     <span><i class="fa-solid fa-building-columns"></i> Seshadripuram First Grade College</span>
                 </div>
-                <span class="scroll-hint"><i class="fa-solid fa-arrow-down"></i> Scroll or press &darr; to begin</span>
             </div>
         </section>
 
@@ -1522,14 +1755,38 @@
                     <small>Conclusion</small>
                 </div>
 
-                <div class="final-team" style="margin-top: 24px; text-align: center;">Saajan D &bull; Jamwanth C &bull; Mandapati Vinil &mdash; Thank you</div>
+                <div class="final-team" id="finalTeam" style="margin-top: 24px; text-align: center;">Saajan D &bull; Jamwanth C &bull; Mandapati Vinil &mdash; Thank you</div>
             </div>
         </section>
 
     </main>
 
+    <!-- ================= SLIDE CONTROLS ================= -->
+    <nav class="deck-nav" aria-label="Slide navigation">
+        <button type="button" class="deck-nav-btn" id="prevSlideBtn" aria-label="Previous slide">
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>Previous</span>
+        </button>
+        <button type="button" class="deck-nav-btn deck-nav-next" id="nextSlideBtn" aria-label="Next slide">
+            <span>Next</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+        </button>
+    </nav>
+
     <!-- ================= COUNTER ================= -->
     <div class="deck-counter" aria-hidden="true"><strong id="deckCurrent">01</strong> / <span id="deckTotal">12</span></div>
+
+    <!-- ================= NAME PROMPT ================= -->
+    <div class="name-modal" id="nameModal" role="dialog" aria-modal="true" aria-labelledby="nameModalTitle" aria-describedby="nameModalDesc" hidden>
+        <div class="name-dialog">
+            <button type="button" class="name-modal-close" id="nameModalClose" aria-label="Close name prompt" hidden>
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+            <span class="eyebrow"><i class="fa-solid fa-user-pen"></i> Personalise this presentation</span>
+            <h2 id="nameModalTitle">What is your name?</h2>
+            <p id="nameModalDesc">Choose your name. Only your name will be shown on this device &mdash; other devices will be asked separately.</p>
+            <div class="name-options" id="nameOptions" role="group" aria-label="Team members"></div>
+            <p class="name-modal-note"><i class="fa-solid fa-lock"></i> Saved only on this device. Nothing is shared with other devices.</p>
+        </div>
+    </div>
 
     <script>
         (function () {
@@ -1539,8 +1796,145 @@
             var rail = document.getElementById('deckRail');
             var counterCurrent = document.getElementById('deckCurrent');
             var counterTotal = document.getElementById('deckTotal');
+            var prevBtn = document.getElementById('prevSlideBtn');
+            var nextBtn = document.getElementById('nextSlideBtn');
 
             if (counterTotal) counterTotal.textContent = String(slides.length).padStart(2, '0');
+
+            /* ---------- Team personalisation (stored per device) ---------- */
+            var TEAM = [
+                { id: 'saajan', name: 'Saajan D', roll: 'U18GG24S0228' },
+                { id: 'jamwanth', name: 'Jamwanth C', roll: 'U18GG24S0064' },
+                { id: 'vinil', name: 'Mandapati Vinil', roll: 'U18GG24S0020' }
+            ];
+            var STORAGE_KEY = 'intraworld_overview_member';
+            var nameModal = document.getElementById('nameModal');
+            var nameOptions = document.getElementById('nameOptions');
+            var nameModalClose = document.getElementById('nameModalClose');
+            var changeNameBtn = document.getElementById('changeNameBtn');
+            var changeNameLabel = document.getElementById('changeNameLabel');
+            var finalTeam = document.getElementById('finalTeam');
+            var memberChips = Array.prototype.slice.call(document.querySelectorAll('.title-chips [data-member]'));
+            var selectedMember = null;
+            var canCloseNameModal = false;
+
+            function initialsOf(name) {
+                return name.trim().split(/\s+/).map(function (part) {
+                    return part.charAt(0);
+                }).slice(0, 2).join('').toUpperCase();
+            }
+
+            function findMember(id) {
+                for (var i = 0; i < TEAM.length; i++) {
+                    if (TEAM[i].id === id) return TEAM[i];
+                }
+                return null;
+            }
+
+            function applyMember(member) {
+                selectedMember = member;
+                memberChips.forEach(function (chip) {
+                    chip.hidden = chip.getAttribute('data-member') !== member.id;
+                });
+                if (finalTeam) finalTeam.textContent = member.name + ' \u2014 Thank you';
+                if (changeNameLabel) changeNameLabel.textContent = member.name;
+                if (changeNameBtn) changeNameBtn.title = 'Presented by ' + member.name + ' \u2014 click to change';
+            }
+
+            function saveMember(member) {
+                try {
+                    localStorage.setItem(STORAGE_KEY, member.id);
+                } catch (err) {
+                    /* Storage can be blocked in private modes; the page still works for this visit. */
+                }
+            }
+
+            function readSavedMember() {
+                try {
+                    return findMember(localStorage.getItem(STORAGE_KEY));
+                } catch (err) {
+                    return null;
+                }
+            }
+
+            function openNameModal(allowClose) {
+                if (!nameModal) return;
+                canCloseNameModal = Boolean(allowClose && selectedMember);
+                if (nameModalClose) nameModalClose.hidden = !canCloseNameModal;
+                nameModal.hidden = false;
+                document.body.classList.add('name-modal-open');
+                var selector = selectedMember
+                    ? '.name-option[data-member="' + selectedMember.id + '"]'
+                    : '.name-option';
+                var focusTarget = nameOptions.querySelector(selector) || nameOptions.querySelector('.name-option');
+                if (focusTarget) focusTarget.focus();
+            }
+
+            function closeNameModal() {
+                if (!nameModal) return;
+                nameModal.hidden = true;
+                document.body.classList.remove('name-modal-open');
+                if (changeNameBtn) changeNameBtn.focus();
+            }
+
+            if (nameOptions) {
+                TEAM.forEach(function (member) {
+                    var btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'name-option';
+                    btn.setAttribute('data-member', member.id);
+
+                    var avatar = document.createElement('span');
+                    avatar.className = 'name-option-avatar';
+                    avatar.setAttribute('aria-hidden', 'true');
+                    avatar.textContent = initialsOf(member.name);
+
+                    var text = document.createElement('span');
+                    text.className = 'name-option-text';
+                    var strong = document.createElement('strong');
+                    strong.textContent = member.name;
+                    var small = document.createElement('small');
+                    small.textContent = member.roll;
+                    text.appendChild(strong);
+                    text.appendChild(small);
+
+                    var arrow = document.createElement('i');
+                    arrow.className = 'fa-solid fa-arrow-right';
+                    arrow.setAttribute('aria-hidden', 'true');
+
+                    btn.appendChild(avatar);
+                    btn.appendChild(text);
+                    btn.appendChild(arrow);
+                    btn.addEventListener('click', function () {
+                        applyMember(member);
+                        saveMember(member);
+                        closeNameModal();
+                    });
+                    nameOptions.appendChild(btn);
+                });
+            }
+
+            if (changeNameBtn) {
+                changeNameBtn.addEventListener('click', function () {
+                    openNameModal(true);
+                });
+            }
+
+            if (nameModalClose) {
+                nameModalClose.addEventListener('click', function () {
+                    if (canCloseNameModal) closeNameModal();
+                });
+            }
+
+            if (nameModal) {
+                nameModal.addEventListener('click', function (event) {
+                    if (event.target === nameModal && canCloseNameModal) closeNameModal();
+                });
+            }
+
+            var savedMember = readSavedMember();
+            if (savedMember) applyMember(savedMember);
+            openNameModal(false);
 
             /* ---------- Build side rail ---------- */
             var dots = slides.map(function (slide, index) {
@@ -1549,60 +1943,123 @@
                 dot.className = 'rail-dot' + (index === 0 ? ' active' : '');
                 dot.setAttribute('aria-label', 'Go to slide ' + (index + 1) + ': ' + (slide.dataset.title || ''));
                 dot.addEventListener('click', function () {
-                    slide.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    goToSlide(index);
                 });
                 if (rail) rail.appendChild(dot);
                 return dot;
             });
 
             /* ---------- Active slide tracking ---------- */
-            function setActiveSlide(index) {
-                dots.forEach(function (dot, i) {
-                    dot.classList.toggle('active', i === index);
-                });
-                if (counterCurrent) counterCurrent.textContent = String(index + 1).padStart(2, '0');
+            var activeIndex = 0;
+
+            function syncNav(index) {
+                if (prevBtn) prevBtn.disabled = index <= 0;
+                if (nextBtn) nextBtn.disabled = index >= slides.length - 1;
             }
 
-            if ('IntersectionObserver' in window) {
-                var observer = new IntersectionObserver(function (entries) {
-                    entries.forEach(function (entry) {
-                        if (entry.isIntersecting) {
-                            setActiveSlide(slides.indexOf(entry.target));
-                        }
-                    });
-                }, { threshold: 0.45 });
-                slides.forEach(function (slide) { observer.observe(slide); });
+            function fitActiveSlide() {
+                var slide = slides[activeIndex];
+                if (!slide) return;
+                var inner = slide.querySelector('.slide-inner');
+                if (!inner) return;
+
+                slide.classList.remove('is-fitted');
+                inner.style.transform = '';
+                inner.style.width = '';
+                inner.style.maxWidth = '';
+
+                // On phones and small tablets keep the slide scrollable so text stays readable.
+                if (window.innerWidth < 900) return;
+
+                var cs = window.getComputedStyle(slide);
+                var availW = slide.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+                var availH = slide.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+                if (availW <= 0 || availH <= 0) return;
+
+                var naturalH = inner.offsetHeight;
+                if (naturalH <= availH + 1) return;
+
+                var scale = Math.min(1, availH / naturalH);
+                slide.classList.add('is-fitted');
+                // Widen the layout before scaling so the slide still fills the available width.
+                inner.style.maxWidth = 'none';
+                inner.style.width = (availW / scale) + 'px';
+                var expandedH = inner.offsetHeight;
+                var finalScale = Math.min(scale, availH / expandedH);
+                inner.style.transform = 'scale(' + finalScale + ')';
+            }
+
+            function setActiveSlide(index) {
+                if (index < 0 || index >= slides.length) return;
+                activeIndex = index;
+                slides.forEach(function (slide, i) {
+                    var isActive = i === index;
+                    slide.classList.toggle('is-active', isActive);
+                    if (isActive) slide.scrollTop = 0;
+                });
+                dots.forEach(function (dot, i) {
+                    dot.classList.toggle('active', i === index);
+                    if (i === index) dot.setAttribute('aria-current', 'true');
+                    else dot.removeAttribute('aria-current');
+                });
+                if (counterCurrent) counterCurrent.textContent = String(index + 1).padStart(2, '0');
+                syncNav(index);
+                fitActiveSlide();
+            }
+
+            function goToSlide(index) {
+                if (index < 0 || index >= slides.length) return;
+                setActiveSlide(index);
+            }
+
+            var resizeTicking = false;
+            window.addEventListener('resize', function () {
+                if (resizeTicking) return;
+                resizeTicking = true;
+                window.requestAnimationFrame(function () {
+                    resizeTicking = false;
+                    fitActiveSlide();
+                });
+            });
+            window.addEventListener('load', fitActiveSlide);
+            if (document.fonts && document.fonts.ready) {
+                document.fonts.ready.then(function () { fitActiveSlide(); });
+            }
+
+            setActiveSlide(0);
+
+            if (prevBtn) {
+                prevBtn.addEventListener('click', function () {
+                    goToSlide(activeIndex - 1);
+                });
+            }
+            if (nextBtn) {
+                nextBtn.addEventListener('click', function () {
+                    goToSlide(activeIndex + 1);
+                });
             }
 
             /* ---------- Keyboard navigation (PPT style) ---------- */
-            function currentIndex() {
-                var mid = window.innerHeight / 2;
-                var best = 0;
-                var bestDist = Infinity;
-                slides.forEach(function (slide, index) {
-                    var rect = slide.getBoundingClientRect();
-                    var dist = Math.abs((rect.top + rect.bottom) / 2 - mid);
-                    if (dist < bestDist) { bestDist = dist; best = index; }
-                });
-                return best;
-            }
-
             document.addEventListener('keydown', function (event) {
+                if (nameModal && !nameModal.hidden) {
+                    if (event.key === 'Escape' && canCloseNameModal) closeNameModal();
+                    return;
+                }
+
                 var tag = (event.target.tagName || '').toLowerCase();
                 if (tag === 'input' || tag === 'textarea' || tag === 'select' || event.target.isContentEditable) return;
                 if (event.ctrlKey || event.altKey || event.metaKey) return;
 
-                var index = currentIndex();
                 var next = null;
 
-                if (event.key === 'ArrowDown' || event.key === 'PageDown' || event.key === 'ArrowRight') next = Math.min(index + 1, slides.length - 1);
-                else if (event.key === 'ArrowUp' || event.key === 'PageUp' || event.key === 'ArrowLeft') next = Math.max(index - 1, 0);
+                if (event.key === 'ArrowDown' || event.key === 'PageDown' || event.key === 'ArrowRight') next = Math.min(activeIndex + 1, slides.length - 1);
+                else if (event.key === 'ArrowUp' || event.key === 'PageUp' || event.key === 'ArrowLeft') next = Math.max(activeIndex - 1, 0);
                 else if (event.key === 'Home') next = 0;
                 else if (event.key === 'End') next = slides.length - 1;
                 else return;
 
                 event.preventDefault();
-                slides[next].scrollIntoView({ behavior: 'smooth', block: 'start' });
+                goToSlide(next);
             });
         })();
     </script>

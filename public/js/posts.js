@@ -237,7 +237,12 @@ try {
 // Auth listener sync & College check
 onAuthStateChanged(auth, async (user) => {
     if (user) {
-        currentUser = user;
+        const fallbackName = currentUser && currentUser.displayName ? currentUser.displayName : "";
+        currentUser = {
+            uid: user.uid,
+            email: user.email,
+            displayName: user.displayName || fallbackName
+        };
         if (myAvatar) myAvatar.textContent = (user.email || "U").charAt(0).toUpperCase();
         if (!userCollegeName && user.email) {
             await fetchCollegeFromFirestore(user.email);
@@ -287,7 +292,7 @@ if (docUpload) {
             previewContent.innerHTML = `
                 <div class="pdf-preview-box">
                     <i class="fa-solid fa-file-pdf fa-2x"></i>
-                    <span>${file.name} (${(file.size / (1024 * 1024)).toFixed(2)} MB)</span>
+                    <span>${escapeHtml(file.name)} (${(file.size / (1024 * 1024)).toFixed(2)} MB)</span>
                 </div>
             `;
             mediaPreviewBox.style.display = "block";
@@ -533,7 +538,7 @@ async function detectAiPercentageWithGemini(file, fileType, textContent) {
 // Fallback for images: ask the API to run the AI/deepfake scan (keys stay server-side)
 async function scanImageForAiViaApi(file) {
     const apiBase = (window.INTRAWORLD_CONFIG && window.INTRAWORLD_CONFIG.apiBaseUrl) || "";
-    if (!apiBase) return 0;
+    if (!apiBase) return null;
 
     const dataUrl = await fileToDataUrl(file);
     const imageBase64 = String(dataUrl).split(",")[1] || "";
@@ -554,11 +559,12 @@ async function scanImageForAiViaApi(file) {
         clearTimeout(timeoutId);
 
         const data = await response.json();
-        if (!response.ok || !data.success) return 0;
-        return Number(data.aiPercentage) || 0;
+        if (!response.ok || !data.success) return null;
+        const score = Number(data.aiPercentage);
+        return Number.isFinite(score) ? score : null;
     } catch (err) {
         console.warn("Image analysis API note:", err.message);
-        return 0;
+        return null;
     }
 }
 
@@ -576,7 +582,14 @@ async function scanContentForAiUsage(file, fileType, textContent) {
     // 2. Fallback for images: server-side AI/deepfake scan
     if (file && fileType === "image") {
         const apiScore = await scanImageForAiViaApi(file);
-        const pct = Math.round(Number(apiScore) || 0);
+        if (apiScore === null || !Number.isFinite(Number(apiScore))) {
+            return {
+                ai_percentage: null,
+                label: "AI Scan Unavailable",
+                reasoning: "The AI image scanner is not configured for this deployment, so no authenticity score was produced."
+            };
+        }
+        const pct = Math.round(Number(apiScore));
         return {
             ai_percentage: pct,
             label: pct > 60 ? "AI Generated" : (pct > 25 ? "AI Assisted" : "Human Authentic"),
@@ -585,17 +598,33 @@ async function scanContentForAiUsage(file, fileType, textContent) {
     }
 
     // 3. Fallback for Document / Text
-    const textToAnalyze = textContent || (file ? file.name : "");
+    const textToAnalyze = (textContent || "").trim();
+    if (!textToAnalyze) {
+        return {
+            ai_percentage: null,
+            label: "AI Scan Unavailable",
+            reasoning: "No analyzable text was found for this attachment, so no authenticity score was produced."
+        };
+    }
     const heuristicScore = computeLinguisticAiProbability(textToAnalyze);
     return {
         ai_percentage: heuristicScore,
         label: heuristicScore > 60 ? "AI Generated" : (heuristicScore > 25 ? "AI Assisted" : "Human Authentic"),
-        reasoning: heuristicScore > 60 ? "Stylistic patterns characteristic of generative AI" : "Natural writing style"
+        reasoning: heuristicScore > 60 ? "Stylistic patterns characteristic of generative AI" : "Natural writing style (local text heuristic)"
     };
 }
 
 // Render Badge at Right End of Post Header
 function renderAiPercentageBadge(aiScore, aiReasoning) {
+    if (aiScore === null || aiScore === undefined || aiScore === "") {
+        const reason = escapeHtml(aiReasoning || "AI scanning was unavailable for this post.");
+        return `
+            <div class="ai-percentage-badge" style="opacity: 0.75;" title="${reason}">
+                <i class="fa-solid fa-circle-question"></i>
+                <span>AI Scan N/A</span>
+            </div>
+        `;
+    }
     const score = Math.max(0, Math.min(100, Math.round(Number(aiScore) || 0)));
     let tierClass = "tier-human";
     let icon = "fa-circle-check";
@@ -620,8 +649,8 @@ function renderAiPercentageBadge(aiScore, aiReasoning) {
     }
 
     const tooltip = aiReasoning 
-        ? `${score}% AI Used • ${label}: ${escapeHtml(aiReasoning)}` 
-        : `${score}% AI Used • ${label}`;
+        ? escapeHtml(`${score}% AI Used • ${label}: ${aiReasoning}`)
+        : escapeHtml(`${score}% AI Used • ${label}`);
 
     return `
         <div class="ai-percentage-badge ${tierClass}" title="${tooltip}">
@@ -668,7 +697,9 @@ if (publishPostBtn) {
         try {
             // Run Multimodal AI Scan across image, document, or text
             const aiScan = await scanContentForAiUsage(selectedFile, selectedFileType, textContent);
-            const aiPercentage = aiScan.ai_percentage;
+            const aiPercentage = (typeof aiScan.ai_percentage === "number" && Number.isFinite(aiScan.ai_percentage))
+                ? aiScan.ai_percentage
+                : null;
             const aiReasoning = aiScan.reasoning || "";
             const aiLabel = aiScan.label || "";
 
@@ -680,8 +711,8 @@ if (publishPostBtn) {
 
                 } else if (selectedFileType === "doc") {
                     showShieldStatus("💾 Encoding document for Firestore...", false);
-                    if (selectedFile.size > 800 * 1024) {
-                        alert("⚠️ Document is larger than 800 KB. Firestore single-document limit is 1MB. Please select a smaller PDF.");
+                    if (selectedFile.size > 650 * 1024) {
+                        alert("Document is larger than 650 KB. Firestore has a 1 MB document limit and base64 encoding increases file size, so please select a smaller file.");
                         return;
                     }
                     docUrl = await fileToDataUrl(selectedFile);
@@ -699,7 +730,7 @@ if (publishPostBtn) {
                 docUrl: docUrl,
                 docName: docName,
                 githubUrl: githubUrl,
-                aiPercentage: parseFloat(aiPercentage),
+                aiPercentage: aiPercentage,
                 aiReasoning: aiReasoning,
                 aiLabel: aiLabel,
                 postType: currentAudience,
@@ -880,7 +911,7 @@ async function openShareModal(post) {
                     : (activeShareContext.mediaUrl ? "Shared image attachment" : "Academic document/image attachment");
 
                 // Direct image from active context (supports Firebase Storage URLs and data URLs)
-                const safeSharedMedia = (activeShareContext.mediaUrl && /^(https?:\/\/|data:image\/)/.test(activeShareContext.mediaUrl)) ? activeShareContext.mediaUrl : null;
+                const safeSharedMedia = sanitizeUrl(activeShareContext.mediaUrl) || null;
 
                 await addDoc(collection(db, "chats", chatId, "messages"), {
                     senderEmail: myEmail,
@@ -999,7 +1030,7 @@ function renderSinglePostCard(post) {
     const postId = post.id;
     const initial = (post.authorEmail || "U").charAt(0).toUpperCase();
     const authorName = post.authorName || (post.authorEmail || "student").split("@")[0];
-    const aiScore = typeof post.aiPercentage === "number" ? post.aiPercentage : 0;
+    const aiScore = typeof post.aiPercentage === "number" ? post.aiPercentage : null;
 
     const myEmail = (currentUser?.email || "").toLowerCase();
     const isAuthor = currentUser && (
@@ -1009,7 +1040,7 @@ function renderSinglePostCard(post) {
 
     // Likes Array
     const likesList = Array.isArray(post.likes) ? post.likes : [];
-    const isLiked = myEmail && likesList.some(e => (e || "").toLowerCase() === myEmail);
+    const isLiked = myEmail && likesList.some(e => String(e || "").toLowerCase() === myEmail);
     const likeCount = likesList.length;
 
     // Comments Array
@@ -1018,7 +1049,7 @@ function renderSinglePostCard(post) {
 
     const postCard = document.createElement("div");
     postCard.className = "post-card";
-    postCard.id = `post-${postId}`;
+    postCard.id = `post-${escapeHtml(postId)}`;
 
     const isCommPost = post.postType === "community" || post.audience === "community";
     const collegeTag = post.targetCollege || post.authorCollege || post.collegeName || "College Community";
@@ -1047,7 +1078,7 @@ function renderSinglePostCard(post) {
                 `}
                 ${renderAiPercentageBadge(aiScore, post.aiReasoning)}
                 ${isAuthor ? `
-                    <button class="btn-delete-post" data-post-id="${postId}" title="Delete Post completely from database">
+                    <button class="btn-delete-post" data-post-id="${escapeHtml(postId)}" title="Delete Post completely from database">
                         <i class="fa-solid fa-trash-can"></i>
                     </button>
                 ` : ""}
@@ -1056,10 +1087,10 @@ function renderSinglePostCard(post) {
 
         <div class="post-content">${escapeHtml(post.content || "")}</div>
 
-        ${safeMedia ? `<img src="${safeMedia}" class="post-media" alt="Post attachment">` : ""}
+        ${safeMedia ? `<img src="${escapeHtml(safeMedia)}" class="post-media" alt="Post attachment">` : ""}
 
         ${safeDoc ? `
-            <a href="${safeDoc}" target="_blank" rel="noopener noreferrer" download="${escapeHtml(post.docName || "document.pdf")}" class="pdf-card">
+            <a href="${escapeHtml(safeDoc)}" target="_blank" rel="noopener noreferrer" download="${escapeHtml(post.docName || "document.pdf")}" class="pdf-card">
                 <i class="fa-solid fa-file-pdf fa-2x"></i>
                 <div>
                     <strong>Attachment Document:</strong>
@@ -1069,7 +1100,7 @@ function renderSinglePostCard(post) {
         ` : ""}
 
         ${safeGithub ? `
-            <a href="${safeGithub}" target="_blank" rel="noopener noreferrer" class="github-card">
+            <a href="${escapeHtml(safeGithub)}" target="_blank" rel="noopener noreferrer" class="github-card">
                 <i class="fa-brands fa-github fa-2x"></i>
                 <div>
                     <strong>GitHub Repository Project:</strong>
@@ -1079,24 +1110,26 @@ function renderSinglePostCard(post) {
         ` : ""}
 
         <div class="post-footer">
-            <button class="interaction-btn like-btn ${isLiked ? "liked" : ""}" data-post-id="${postId}" data-liked="${isLiked ? "true" : "false"}">
+            <button class="interaction-btn like-btn ${isLiked ? "liked" : ""}" data-post-id="${escapeHtml(postId)}" data-liked="${isLiked ? "true" : "false"}">
                 <i class="${isLiked ? "fa-solid" : "fa-regular"} fa-heart"></i>
                 <span class="like-label">${likeCount > 0 ? `${likeCount} ${likeCount === 1 ? "Like" : "Likes"}` : "Like"}</span>
             </button>
-            <button class="interaction-btn comment-toggle-btn" data-post-id="${postId}">
+            <button class="interaction-btn comment-toggle-btn" data-post-id="${escapeHtml(postId)}">
                 <i class="fa-regular fa-comment"></i>
                 <span class="comment-label">${commentCount > 0 ? `${commentCount} ${commentCount === 1 ? "Comment" : "Comments"}` : "Comment"}</span>
             </button>
-            <button class="interaction-btn share-open-btn" data-post-id="${postId}">
+            <button class="interaction-btn share-open-btn" data-post-id="${escapeHtml(postId)}">
                 <i class="fa-solid fa-share"></i> Share
             </button>
         </div>
 
         <!-- Instagram-style expandable comments drawer -->
-        <div class="comments-drawer" id="comments-drawer-${postId}" style="display: none;">
-            <div class="comments-list" id="comments-list-${postId}">
+        <div class="comments-drawer" id="comments-drawer-${escapeHtml(postId)}" style="display: none;">
+            <div class="comments-list" id="comments-list-${escapeHtml(postId)}">
                 ${commentsList.length === 0 ? `<div class="no-comments-msg" style="color: #64748b; font-size: 12px; padding: 4px 0;">No comments yet. Start the conversation!</div>` : ""}
-                ${commentsList.map(c => `
+                ${commentsList.map(rawComment => {
+                    const c = rawComment && typeof rawComment === "object" ? rawComment : {};
+                    return `
                     <div class="comment-item">
                         <div class="comment-avatar">${escapeHtml((c.authorName || c.authorEmail || "U").charAt(0).toUpperCase())}</div>
                         <div class="comment-body">
@@ -1107,11 +1140,12 @@ function renderSinglePostCard(post) {
                             <div class="comment-text">${escapeHtml(c.text || "")}</div>
                         </div>
                     </div>
-                `).join("")}
+                `;
+                }).join("")}
             </div>
             <div class="comment-input-row">
-                <input type="text" class="comment-input" id="comment-input-${postId}" placeholder="Write a comment..." />
-                <button class="comment-submit-btn" id="comment-submit-${postId}" title="Post comment">
+                <input type="text" class="comment-input" id="comment-input-${escapeHtml(postId)}" placeholder="Write a comment..." />
+                <button class="comment-submit-btn" id="comment-submit-${escapeHtml(postId)}" title="Post comment">
                     <i class="fa-solid fa-paper-plane"></i>
                 </button>
             </div>
@@ -1162,14 +1196,18 @@ function renderSinglePostCard(post) {
                 alert("Please log in to like posts.");
                 return;
             }
+            if (likeBtn.disabled) return;
 
             const isCurrentlyLiked = likeBtn.getAttribute("data-liked") === "true";
             const newLiked = !isCurrentlyLiked;
-            likeBtn.setAttribute("data-liked", newLiked ? "true" : "false");
-
             const heartIcon = likeBtn.querySelector("i");
             const labelEl = likeBtn.querySelector(".like-label");
+            const previousLabel = labelEl ? labelEl.textContent : "";
+            const previousClass = likeBtn.className;
+            const previousHeartClass = heartIcon ? heartIcon.className : "";
 
+            likeBtn.disabled = true;
+            likeBtn.setAttribute("data-liked", newLiked ? "true" : "false");
             if (newLiked) {
                 likeBtn.classList.add("liked");
                 if (heartIcon) heartIcon.className = "fa-solid fa-heart";
@@ -1179,10 +1217,10 @@ function renderSinglePostCard(post) {
             }
 
             let curCount = 0;
-            const match = (labelEl.textContent || "").match(/\d+/);
+            const match = (labelEl?.textContent || "").match(/\d+/);
             if (match) curCount = parseInt(match[0], 10);
             curCount = newLiked ? curCount + 1 : Math.max(0, curCount - 1);
-            labelEl.textContent = curCount > 0 ? `${curCount} ${curCount === 1 ? "Like" : "Likes"}` : "Like";
+            if (labelEl) labelEl.textContent = curCount > 0 ? `${curCount} ${curCount === 1 ? "Like" : "Likes"}` : "Like";
 
             try {
                 const postRef = doc(db, "posts", postId);
@@ -1191,6 +1229,13 @@ function renderSinglePostCard(post) {
                 });
             } catch (err) {
                 console.error("Like toggle error:", err);
+                likeBtn.setAttribute("data-liked", isCurrentlyLiked ? "true" : "false");
+                likeBtn.className = previousClass;
+                if (heartIcon) heartIcon.className = previousHeartClass;
+                if (labelEl) labelEl.textContent = previousLabel;
+                alert("Could not update like: " + err.message);
+            } finally {
+                likeBtn.disabled = false;
             }
         });
     }
@@ -1225,7 +1270,7 @@ function renderSinglePostCard(post) {
             return;
         }
 
-        commentInput.value = "";
+        if (commentSubmitBtn) commentSubmitBtn.disabled = true;
 
         const newComment = {
             id: "c_" + Date.now() + "_" + Math.random().toString(36).substring(2, 6),
@@ -1235,37 +1280,40 @@ function renderSinglePostCard(post) {
             createdAt: new Date().toISOString()
         };
 
-        const emptyMsg = commentsListEl.querySelector(".no-comments-msg");
-        if (emptyMsg) emptyMsg.remove();
-
-        const cItem = document.createElement("div");
-        cItem.className = "comment-item";
-        cItem.innerHTML = `
-            <div class="comment-avatar">${escapeHtml(newComment.authorName.charAt(0).toUpperCase())}</div>
-            <div class="comment-body">
-                <div class="comment-header-row">
-                    <span class="comment-author">${escapeHtml(newComment.authorName)}</span>
-                    <span class="comment-time">Just now</span>
-                </div>
-                <div class="comment-text">${escapeHtml(newComment.text)}</div>
-            </div>
-        `;
-        commentsListEl.appendChild(cItem);
-        commentsListEl.scrollTop = commentsListEl.scrollHeight;
-
-        let cCount = 0;
-        const match = (commentLabelEl.textContent || "").match(/\d+/);
-        if (match) cCount = parseInt(match[0], 10);
-        cCount += 1;
-        commentLabelEl.textContent = `${cCount} ${cCount === 1 ? "Comment" : "Comments"}`;
-
         try {
             await updateDoc(doc(db, "posts", postId), {
                 comments: arrayUnion(newComment)
             });
+
+            if (commentInput) commentInput.value = "";
+            const emptyMsg = commentsListEl.querySelector(".no-comments-msg");
+            if (emptyMsg) emptyMsg.remove();
+
+            const cItem = document.createElement("div");
+            cItem.className = "comment-item";
+            cItem.innerHTML = `
+                <div class="comment-avatar">${escapeHtml(newComment.authorName.charAt(0).toUpperCase())}</div>
+                <div class="comment-body">
+                    <div class="comment-header-row">
+                        <span class="comment-author">${escapeHtml(newComment.authorName)}</span>
+                        <span class="comment-time">Just now</span>
+                    </div>
+                    <div class="comment-text">${escapeHtml(newComment.text)}</div>
+                </div>
+            `;
+            commentsListEl.appendChild(cItem);
+            commentsListEl.scrollTop = commentsListEl.scrollHeight;
+
+            let cCount = 0;
+            const match = (commentLabelEl.textContent || "").match(/\d+/);
+            if (match) cCount = parseInt(match[0], 10);
+            cCount += 1;
+            commentLabelEl.textContent = `${cCount} ${cCount === 1 ? "Comment" : "Comments"}`;
         } catch (err) {
             console.error("Comment submit error:", err);
             alert("Failed to save comment: " + err.message);
+        } finally {
+            if (commentSubmitBtn) commentSubmitBtn.disabled = false;
         }
     }
 
@@ -1305,8 +1353,19 @@ function escapeHtml(str) {
 function sanitizeUrl(url) {
     if (!url) return "";
     const clean = String(url).trim();
-    if (/^(https?:\/\/|data:image\/(jpeg|png|gif|webp);base64,|data:application\/pdf;base64,)/i.test(clean)) {
-        return clean;
+    if (!clean || /[\u0000-\u0020"'<>\x60\\]/.test(clean)) return "";
+    if (/^https?:\/\//i.test(clean)) {
+        try {
+            const parsed = new URL(clean);
+            if (parsed.protocol === "http:" || parsed.protocol === "https:") return clean;
+        } catch (e) {}
+        return "";
+    }
+    const dataMatch = clean.match(/^data:([^;,]+);base64,([A-Za-z0-9+/=]+)$/i);
+    if (dataMatch) {
+        const mime = dataMatch[1].toLowerCase();
+        const allowed = ["image/jpeg", "image/png", "image/gif", "image/webp", "application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
+        if (allowed.includes(mime)) return clean;
     }
     return "";
 }
@@ -1314,8 +1373,12 @@ function sanitizeUrl(url) {
 function sanitizeExternalUrl(url) {
     if (!url) return "";
     const clean = String(url).trim();
+    if (!clean || /[\u0000-\u0020"'<>\x60\\]/.test(clean)) return "";
     if (/^https?:\/\//i.test(clean)) {
-        return clean;
+        try {
+            const parsed = new URL(clean);
+            if (parsed.protocol === "http:" || parsed.protocol === "https:") return clean;
+        } catch (e) {}
     }
     return "";
 }

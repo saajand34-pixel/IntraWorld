@@ -5,6 +5,7 @@ import {
     setDoc,
     updateDoc, 
     deleteDoc,
+    getDoc,
     collection, 
     query, 
     where, 
@@ -388,284 +389,10 @@ function setupAccountDeactivation() {
 
 }
 
-// Helper: Format multi-degree academic records (e.g. BCA(SFGC), MCA(BMSIT))
-function formatCombinedAcademicRecord(currentQual, currentCollege, newCourse, newCollege) {
-    const cleanNewCourse = (newCourse || "").trim();
-    const cleanNewCollege = (newCollege || "").trim();
-    const newEntry = `${cleanNewCourse}(${cleanNewCollege})`;
-
-    const existingQual = (currentQual || "").trim();
-    const existingCol = (currentCollege || "").trim();
-
-    if (!existingQual && !existingCol) {
-        return newEntry;
-    }
-
-    let baseQual = "";
-    if (existingQual.includes("(") && existingQual.includes(")")) {
-        baseQual = existingQual;
-    } else if (existingQual && existingCol) {
-        baseQual = `${existingQual}(${existingCol})`;
-    } else if (existingQual) {
-        baseQual = existingQual;
-    } else {
-        baseQual = `Degree(${existingCol})`;
-    }
-
-    // If the record already contains this exact new course and college, avoid duplicate
-    if (baseQual.toLowerCase().includes(newEntry.toLowerCase())) {
-        return baseQual;
-    }
-
-    return `${baseQual}, ${newEntry}`;
-}
-
-function formatCombinedColleges(existingCollege, newCollege) {
-    const cur = (existingCollege || "").trim();
-    const next = (newCollege || "").trim();
-    if (!cur) return next;
-    if (cur.toLowerCase().includes(next.toLowerCase())) return cur;
-    return `${cur}, ${next}`;
-}
-
-// 5. Setup Verified Fee Receipt Modal & Multi-Course Record Update
-function setupDegreeReceiptModal() {
-    const openBtn = document.getElementById("btnOpenReceiptModal");
-    const modal = document.getElementById("receiptModal");
-    const closeBtn = document.getElementById("btnCloseReceiptModal");
-    const cancelBtn = document.getElementById("btnCancelReceiptModal");
-    const form = document.getElementById("receiptUploadForm");
-    const fileInput = document.getElementById("receiptFileInput");
-    const fileDetails = document.getElementById("receiptFileDetails");
-    const fileNameEl = document.getElementById("receiptFileName");
-    const removeFileBtn = document.getElementById("btnRemoveReceiptFile");
-    const statusMsg = document.getElementById("receiptStatusMsg");
-    const successAlert = document.getElementById("receiptSuccessAlert");
-    const successText = document.getElementById("receiptSuccessText");
-
-    let selectedReceiptFile = null;
-
-    function showStatus(text, isSuccess = false) {
-        if (!statusMsg) return;
-        statusMsg.style.display = "flex";
-        statusMsg.style.background = isSuccess ? "rgba(34, 197, 94, 0.15)" : "rgba(239, 68, 68, 0.15)";
-        statusMsg.style.border = isSuccess ? "1px solid rgba(34, 197, 94, 0.4)" : "1px solid rgba(239, 68, 68, 0.4)";
-        statusMsg.style.color = isSuccess ? "#4ade80" : "#f87171";
-        statusMsg.innerHTML = `<i class="fa-solid ${isSuccess ? 'fa-circle-check' : 'fa-triangle-exclamation'}"></i> <span>${escapeHtml(text)}</span>`;
-    }
-
-    function clearFile() {
-        selectedReceiptFile = null;
-        if (fileInput) fileInput.value = "";
-        if (fileDetails) fileDetails.style.display = "none";
-        if (fileNameEl) fileNameEl.textContent = "";
-    }
-
-    function openModal() {
-        if (modal) {
-            modal.style.display = "flex";
-            if (statusMsg) statusMsg.style.display = "none";
-            const courseInput = document.getElementById("newCourseName");
-            if (courseInput) setTimeout(() => courseInput.focus(), 60);
-        }
-    }
-
-    function closeModal() {
-        if (modal) modal.style.display = "none";
-        clearFile();
-        if (form) form.reset();
-        if (statusMsg) statusMsg.style.display = "none";
-    }
-
-    if (openBtn) openBtn.addEventListener("click", openModal);
-    if (closeBtn) closeBtn.addEventListener("click", closeModal);
-    if (cancelBtn) cancelBtn.addEventListener("click", closeModal);
-    if (modal) {
-        modal.addEventListener("click", (e) => {
-            if (e.target === modal) closeModal();
-        });
-    }
-
-    if (fileInput) {
-        fileInput.addEventListener("change", (e) => {
-            const file = e.target.files && e.target.files[0];
-            if (!file) return;
-
-            const validTypes = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
-            if (!validTypes.includes(file.type)) {
-                showStatus("Please upload an official PDF document or an image (PNG/JPEG) of your fee receipt.");
-                clearFile();
-                return;
-            }
-
-            if (file.size > 5 * 1024 * 1024) {
-                showStatus("Receipt file size exceeds the 5MB limit. Please upload a smaller file.");
-                clearFile();
-                return;
-            }
-
-            selectedReceiptFile = file;
-            if (fileNameEl) fileNameEl.textContent = `${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
-            if (fileDetails) fileDetails.style.display = "flex";
-            if (statusMsg) statusMsg.style.display = "none";
-        });
-    }
-
-    if (removeFileBtn) {
-        removeFileBtn.addEventListener("click", (e) => {
-            e.preventDefault();
-            clearFile();
-        });
-    }
-
-    if (form) {
-        form.addEventListener("submit", async (e) => {
-            e.preventDefault();
-
-            const courseInput = document.getElementById("newCourseName");
-            const collegeInput = document.getElementById("newCollegeName");
-            const passoutInput = document.getElementById("newPassoutYear");
-            const submitBtn = document.getElementById("btnSubmitReceipt");
-
-            const newCourse = courseInput ? courseInput.value.trim() : "";
-            const newCollege = collegeInput ? collegeInput.value.trim() : "";
-            const newPassout = passoutInput ? passoutInput.value.trim() : "";
-
-            if (!newCourse) {
-                showStatus("Please enter your new course / degree name (e.g. MCA, M.Tech).");
-                if (courseInput) courseInput.focus();
-                return;
-            }
-
-            if (!newCollege) {
-                showStatus("Please enter your new college or university name (e.g. BMSIT).");
-                if (collegeInput) collegeInput.focus();
-                return;
-            }
-
-            if (!selectedReceiptFile) {
-                showStatus("Please attach your official college fee receipt (PDF or Image).");
-                return;
-            }
-
-            if (submitBtn) {
-                submitBtn.disabled = true;
-                submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Verifying Receipt & Updating...';
-            }
-
-            try {
-                let sessionUser = JSON.parse(localStorage.getItem("currentUser") || localStorage.getItem("intraWorldUser") || "{}");
-                const currentQual = sessionUser.qualification || document.getElementById("dbQualification")?.value || "";
-                const currentCollege = sessionUser.collegeName || sessionUser.collegeOrUniversity || sessionUser.college || document.getElementById("dbCollege")?.value || "";
-
-                const combinedQual = formatCombinedAcademicRecord(currentQual, currentCollege, newCourse, newCollege);
-                const combinedCollege = formatCombinedColleges(currentCollege, newCollege);
-
-                // Update session state
-                sessionUser.qualification = combinedQual;
-                sessionUser.collegeName = combinedCollege;
-                sessionUser.college = combinedCollege;
-                sessionUser.collegeOrUniversity = combinedCollege;
-                if (newPassout) {
-                    sessionUser.passoutYear = newPassout;
-                    sessionUser.passedOutYear = newPassout;
-                }
-                sessionUser.lastVerifiedFeeReceipt = selectedReceiptFile.name;
-                sessionUser.feeReceiptVerifiedAt = new Date().toISOString();
-
-                localStorage.setItem("currentUser", JSON.stringify(sessionUser));
-                localStorage.setItem("intraWorldUser", JSON.stringify(sessionUser));
-
-                // Sync to Firestore
-                const email = (sessionUser.email || "").toLowerCase().trim();
-                if (email && db) {
-                    const updatePayload = {
-                        qualification: combinedQual,
-                        collegeName: combinedCollege,
-                        college: combinedCollege,
-                        collegeOrUniversity: combinedCollege,
-                        lastVerifiedFeeReceipt: selectedReceiptFile.name,
-                        feeReceiptVerifiedAt: new Date().toISOString()
-                    };
-                    if (newPassout) {
-                        updatePayload.passoutYear = newPassout;
-                        updatePayload.passedOutYear = newPassout;
-                    }
-
-                    // 1. Users collection
-                    try {
-                        await setDoc(doc(db, "users", email), updatePayload, { merge: true });
-                    } catch (e) {
-                        console.warn("Update users note:", e.message);
-                    }
-
-                    // 2. Active doc
-                    if (activeDocId) {
-                        try {
-                            await updateDoc(doc(db, activeCollection, activeDocId), updatePayload);
-                        } catch (e) {
-                            console.warn("Update active doc note:", e.message);
-                        }
-                    }
-
-                    // 3. Registrations collection
-                    try {
-                        const regSnap = await getDocs(query(collection(db, "registrations"), where("email", "==", email)));
-                        for (const d of regSnap.docs) {
-                            await updateDoc(doc(db, "registrations", d.id), updatePayload);
-                        }
-                    } catch (e) {
-                        console.warn("Update registrations note:", e.message);
-                    }
-
-                    // 4. Students collection
-                    try {
-                        const studSnap = await getDocs(query(collection(db, "students"), where("email", "==", email)));
-                        for (const d of studSnap.docs) {
-                            await updateDoc(doc(db, "students", d.id), updatePayload);
-                        }
-                    } catch (e) {
-                        console.warn("Update students note:", e.message);
-                    }
-                }
-
-                // Update UI fields
-                const dbQualEl = document.getElementById("dbQualification");
-                const dbCollegeEl = document.getElementById("dbCollege");
-                const dbPassoutEl = document.getElementById("dbPassout");
-
-                if (dbQualEl) dbQualEl.value = combinedQual;
-                if (dbCollegeEl) dbCollegeEl.value = combinedCollege;
-                if (dbPassoutEl && newPassout) dbPassoutEl.value = newPassout;
-
-                closeModal();
-
-                if (successAlert) {
-                    if (successText) {
-                        successText.textContent = `Fee Receipt verified! Academic record updated: ${combinedQual}`;
-                    }
-                    successAlert.style.display = "inline-flex";
-                    setTimeout(() => {
-                        successAlert.style.display = "none";
-                    }, 6000);
-                }
-
-                alert(`✅ Verified Fee Receipt submitted successfully!\nYour academic record has been updated to:\n${combinedQual}`);
-
-            } catch (err) {
-                console.error("Fee receipt verification error:", err);
-                showStatus("Failed to update record: " + err.message);
-            } finally {
-                if (submitBtn) {
-                    submitBtn.disabled = false;
-                    submitBtn.innerHTML = '<i class="fa-solid fa-shield-check"></i> Verify & Append Degree';
-                }
-            }
-        });
-    }
-}
-
-// 6. Inline Personal Credentials & Profile Editor
+// 6. Inline Personal Credentials Editor
+// Only email and mobile number are editable. Each change is confirmed through
+// the other channel: new phone -> OTP to the current email, new email -> OTP to
+// the current phone. Every other field on the record stays locked.
 function setupPersonalCredentialsEditor() {
     const btnEdit = document.getElementById("btnEditCredentials");
     const btnSave = document.getElementById("btnSaveCredentials");
@@ -677,153 +404,401 @@ function setupPersonalCredentialsEditor() {
     const qualEl = document.getElementById("dbQualification");
     const passoutEl = document.getElementById("dbPassout");
     const collegeEl = document.getElementById("dbCollege");
+    const emailEl = document.getElementById("dbEmail");
+    const mobileEl = document.getElementById("dbMobile");
 
-    let originalValues = {};
+    const verifyPanel = document.getElementById("credentialVerifyPanel");
+    const verifyNotice = document.getElementById("credentialVerifyNotice");
+    const emailOtpBlock = document.getElementById("emailOtpBlock");
+    const smsOtpBlock = document.getElementById("smsOtpBlock");
+    const emailOtpTarget = document.getElementById("emailOtpTarget");
+    const smsOtpTarget = document.getElementById("smsOtpTarget");
+    const emailOtpInput = document.getElementById("credentialEmailOtp");
+    const smsOtpInput = document.getElementById("credentialSmsOtp");
+    const btnVerifyEmail = document.getElementById("btnVerifyCredentialEmailOtp");
+    const btnVerifySms = document.getElementById("btnVerifyCredentialSmsOtp");
+    const verifyStatus = document.getElementById("credentialVerifyStatus");
+
+    const API_BASE_URL = (window.INTRAWORLD_CONFIG && window.INTRAWORLD_CONFIG.apiBaseUrl) || "";
+
+    let originalValues = { email: "", mobile: "" };
+    let pendingChange = null;
+
+    function getSessionUser() {
+        try {
+            const raw = localStorage.getItem("currentUser") || localStorage.getItem("intraWorldUser");
+            return raw ? JSON.parse(raw) : {};
+        } catch (e) {
+            return {};
+        }
+    }
+
+    function normalizePhone(value) {
+        const digits = String(value || "").replace(/\D/g, "");
+        const local = digits.length === 12 && digits.startsWith("91")
+            ? digits.slice(2)
+            : digits.length === 11 && digits.startsWith("0")
+                ? digits.slice(1)
+                : digits;
+        return local.length === 10 ? "+91" + local : "";
+    }
+
+    function isValidEmail(value) {
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || "").trim());
+    }
+
+    function showVerifyStatus(message, type) {
+        if (!verifyStatus) return;
+        const style = type === "success"
+            ? { bg: "rgba(5, 150, 105, 0.1)", border: "1px solid rgba(5, 150, 105, 0.35)", color: "#047857", icon: "fa-circle-check" }
+            : type === "error"
+                ? { bg: "rgba(239, 68, 68, 0.1)", border: "1px solid rgba(239, 68, 68, 0.35)", color: "#b91c1c", icon: "fa-triangle-exclamation" }
+                : { bg: "rgba(128, 0, 32, 0.08)", border: "1px solid rgba(128, 0, 32, 0.25)", color: "#800020", icon: "fa-circle-info" };
+
+        verifyStatus.style.display = "flex";
+        verifyStatus.style.background = style.bg;
+        verifyStatus.style.border = style.border;
+        verifyStatus.style.color = style.color;
+        verifyStatus.innerHTML = `<i class="fa-solid ${style.icon}"></i><span>${escapeHtml(message)}</span>`;
+    }
 
     function toggleEdit(isEditing) {
         if (btnEdit) btnEdit.style.display = isEditing ? "none" : "inline-flex";
         if (btnSave) btnSave.style.display = isEditing ? "inline-flex" : "none";
         if (btnCancel) btnCancel.style.display = isEditing ? "inline-flex" : "none";
 
-        [nameEl, genderEl, regIdEl, qualEl, passoutEl, collegeEl].forEach(el => {
-            if (el) {
-                el.disabled = !isEditing;
-                el.style.borderColor = isEditing ? "#800020" : "#cbd5e1";
-                if (isEditing) {
-                    el.removeAttribute("readonly");
+        // Academic and identity fields are never editable from this panel.
+        [nameEl, genderEl, regIdEl, qualEl, passoutEl, collegeEl].forEach((el) => {
+            if (!el) return;
+            el.disabled = true;
+            el.style.borderColor = "#e2e8f0";
+            el.style.background = "#f8fafc";
+            el.style.color = "#64748b";
+        });
+
+        // Only email and mobile number can be edited.
+        [emailEl, mobileEl].forEach((el) => {
+            if (!el) return;
+            el.disabled = !isEditing;
+            el.readOnly = !isEditing;
+            el.style.borderColor = isEditing ? "#800020" : "#cbd5e1";
+            el.style.background = isEditing ? "#ffffff" : "#f8fafc";
+            el.style.color = isEditing ? "#0f172a" : "#64748b";
+        });
+    }
+
+    function resetVerification() {
+        pendingChange = null;
+        if (verifyPanel) verifyPanel.style.display = "none";
+        if (verifyStatus) verifyStatus.style.display = "none";
+        if (emailOtpBlock) emailOtpBlock.style.display = "none";
+        if (smsOtpBlock) smsOtpBlock.style.display = "none";
+        if (emailOtpInput) { emailOtpInput.value = ""; emailOtpInput.disabled = false; }
+        if (smsOtpInput) { smsOtpInput.value = ""; smsOtpInput.disabled = false; }
+        if (btnVerifyEmail) { btnVerifyEmail.disabled = false; btnVerifyEmail.innerHTML = "Verify"; }
+        if (btnVerifySms) { btnVerifySms.disabled = false; btnVerifySms.innerHTML = "Verify"; }
+        if (btnSave) {
+            btnSave.disabled = false;
+            btnSave.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Save Changes';
+        }
+    }
+
+    async function sendEmailOtp(email, fullName) {
+        const otp = String(Math.floor(100000 + Math.random() * 900000));
+        const res = await fetch(`${API_BASE_URL}/api/send-email-otp`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, fullName: fullName || "", otp })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) {
+            throw new Error(data.message || `Email OTP service unavailable (HTTP ${res.status}). Check apiBaseUrl in js/app-config.js.`);
+        }
+        pendingChange.emailOtp = otp;
+        pendingChange.emailOtpExpiresAt = Date.now() + 10 * 60 * 1000;
+    }
+
+    async function sendSmsOtp(phone) {
+        const res = await fetch(`${API_BASE_URL}/api/send-sms-otp`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ phone })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success || !data.sessionId) {
+            throw new Error(data.message || `SMS OTP service unavailable (HTTP ${res.status}). Check apiBaseUrl in js/app-config.js.`);
+        }
+        pendingChange.smsSessionId = data.sessionId;
+    }
+
+    async function isCredentialInUse(field, value, currentEmail) {
+        if (!db || !value) return false;
+        for (const colName of ["users", "registrations", "students"]) {
+            try {
+                const snap = await getDocs(query(collection(db, colName), where(field, "==", value)));
+                for (const d of snap.docs) {
+                    const owner = String(d.data().email || d.id || "").toLowerCase();
+                    if (owner && owner !== currentEmail) return true;
+                }
+            } catch (e) {
+                // Rules may block a collection; uniqueness is best-effort.
+            }
+        }
+        return false;
+    }
+
+    async function persistCredentialChanges(newEmail, newMobile) {
+        const session = getSessionUser();
+        const oldEmail = (session.email || "").toLowerCase().trim();
+        const payload = {
+            email: newEmail,
+            mobileNumber: newMobile,
+            mobile: newMobile,
+            phone: newMobile,
+            updatedAt: new Date().toISOString()
+        };
+
+        if (db && oldEmail) {
+            for (const colName of ["registrations", "students"]) {
+                try {
+                    const snap = await getDocs(query(collection(db, colName), where("email", "==", oldEmail)));
+                    for (const d of snap.docs) {
+                        await updateDoc(doc(db, colName, d.id), payload);
+                    }
+                } catch (e) {
+                    console.warn(`Update ${colName} credentials note:`, e.message);
                 }
             }
-        });
+
+            // users/{email} is keyed by email, so copy the record to the new key.
+            try {
+                const oldRef = doc(db, "users", oldEmail);
+                const oldSnap = await getDoc(oldRef);
+                const oldData = oldSnap.exists() ? oldSnap.data() : {};
+                await setDoc(doc(db, "users", newEmail), { ...oldData, ...payload }, { merge: true });
+            } catch (e) {
+                console.warn("Update users credentials note:", e.message);
+            }
+
+            if (activeDocId) {
+                try {
+                    await updateDoc(doc(db, activeCollection, activeDocId), payload);
+                } catch (e) {
+                    console.warn("Update active credentials note:", e.message);
+                }
+            }
+        }
+
+        const merged = { ...session, ...payload };
+        localStorage.setItem("currentUser", JSON.stringify(merged));
+        localStorage.setItem("intraWorldUser", JSON.stringify(merged));
+        renderFields(merged);
+    }
+
+    async function finishVerificationIfComplete() {
+        if (!pendingChange) return;
+        const emailOk = !pendingChange.mobileChanged || pendingChange.emailVerified;
+        const smsOk = !pendingChange.emailChanged || pendingChange.smsVerified;
+        if (!emailOk || !smsOk) return;
+
+        if (btnSave) {
+            btnSave.disabled = true;
+            btnSave.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving...';
+        }
+
+        try {
+            await persistCredentialChanges(pendingChange.newEmail, pendingChange.newMobile);
+            resetVerification();
+            toggleEdit(false);
+
+            const successAlert = document.getElementById("receiptSuccessAlert");
+            const successText = document.getElementById("receiptSuccessText");
+            if (successAlert && successText) {
+                successText.textContent = "Email / mobile updated after cross-channel verification.";
+                successAlert.style.display = "inline-flex";
+                setTimeout(() => { successAlert.style.display = "none"; }, 6000);
+            }
+        } catch (err) {
+            showVerifyStatus("Verification passed, but saving failed: " + err.message, "error");
+            if (btnSave) {
+                btnSave.disabled = false;
+                btnSave.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Save Changes';
+            }
+        }
     }
 
     if (btnEdit) {
         btnEdit.addEventListener("click", () => {
             originalValues = {
-                fullName: nameEl?.value || "",
-                gender: genderEl?.value || "",
-                studentRegId: regIdEl?.value || "",
-                qualification: qualEl?.value || "",
-                passoutYear: passoutEl?.value || "",
-                collegeName: collegeEl?.value || ""
+                email: emailEl?.value || "",
+                mobile: mobileEl?.value || ""
             };
+            pendingChange = null;
             toggleEdit(true);
-            nameEl?.focus();
+            if (emailEl) emailEl.focus();
         });
     }
 
     if (btnCancel) {
         btnCancel.addEventListener("click", () => {
-            if (nameEl) nameEl.value = originalValues.fullName || "";
-            if (genderEl) genderEl.value = originalValues.gender || "";
-            if (regIdEl) regIdEl.value = originalValues.studentRegId || "";
-            if (qualEl) qualEl.value = originalValues.qualification || "";
-            if (passoutEl) passoutEl.value = originalValues.passoutYear || "";
-            if (collegeEl) collegeEl.value = originalValues.collegeName || "";
+            if (emailEl) emailEl.value = originalValues.email;
+            if (mobileEl) mobileEl.value = originalValues.mobile;
+            resetVerification();
             toggleEdit(false);
         });
     }
 
     if (btnSave) {
         btnSave.addEventListener("click", async () => {
-            const updatedName = (nameEl?.value || "").trim();
-            const updatedGender = genderEl?.value || "";
-            const updatedRegId = (regIdEl?.value || "").trim();
-            const updatedQual = (qualEl?.value || "").trim();
-            const updatedPassout = (passoutEl?.value || "").trim();
-            const updatedCollege = (collegeEl?.value || "").trim();
+            if (pendingChange) return; // an OTP round is already in progress
 
-            if (!updatedName) {
-                alert("Please enter your Full Name.");
-                nameEl?.focus();
+            const session = getSessionUser();
+            const currentEmail = (session.email || "").toLowerCase().trim();
+            const currentMobile = normalizePhone(session.mobileNumber || session.mobile || session.phone || "");
+            const newEmail = (emailEl?.value || "").trim().toLowerCase();
+            const newMobile = normalizePhone(mobileEl?.value || "");
+
+            if (!isValidEmail(newEmail)) {
+                alert("Please enter a valid email address.");
+                emailEl?.focus();
+                return;
+            }
+            if (!newMobile) {
+                alert("Please enter a valid 10-digit Indian mobile number.");
+                mobileEl?.focus();
+                return;
+            }
+
+            const emailChanged = newEmail !== currentEmail;
+            const mobileChanged = newMobile !== currentMobile;
+
+            if (!emailChanged && !mobileChanged) {
+                alert("No changes to save.");
+                toggleEdit(false);
+                return;
+            }
+
+            if (mobileChanged && !currentEmail) {
+                alert("Your current email is missing, so a mobile number change cannot be verified.");
+                return;
+            }
+            if (emailChanged && !currentMobile) {
+                alert("Your current mobile number is missing, so an email change cannot be verified.");
                 return;
             }
 
             btnSave.disabled = true;
-            btnSave.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving...';
+            btnSave.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Sending OTP...';
 
             try {
-                const sessionRaw = localStorage.getItem("currentUser") || localStorage.getItem("intraWorldUser");
-                const currentUser = sessionRaw ? JSON.parse(sessionRaw) : {};
-                const userEmail = (currentUser.email || "").toLowerCase().trim();
+                if (emailChanged && await isCredentialInUse("email", newEmail, currentEmail)) {
+                    throw new Error("That email is already linked to another IntraWorld account.");
+                }
+                if (mobileChanged) {
+                    const digits = newMobile.replace(/\D/g, "").slice(-10);
+                    for (const candidate of [digits, "+91" + digits]) {
+                        if (await isCredentialInUse("mobileNumber", candidate, currentEmail)) {
+                            throw new Error("That mobile number is already linked to another IntraWorld account.");
+                        }
+                    }
+                }
 
-                const updatedData = {
-                    fullName: updatedName,
-                    full_name: updatedName,
-                    gender: updatedGender,
-                    studentRegId: updatedRegId,
-                    regId: updatedRegId,
-                    rollNo: updatedRegId,
-                    qualification: updatedQual,
-                    enrolledQualification: updatedQual,
-                    course: updatedQual,
-                    passoutYear: updatedPassout,
-                    passedOutYear: updatedPassout,
-                    collegeName: updatedCollege,
-                    college: updatedCollege,
-                    collegeOrUniversity: updatedCollege,
-                    institution: updatedCollege,
-                    updatedAt: new Date().toISOString()
+                pendingChange = {
+                    currentEmail,
+                    currentMobile,
+                    newEmail,
+                    newMobile,
+                    emailChanged,
+                    mobileChanged,
+                    emailVerified: false,
+                    smsVerified: false,
+                    emailOtp: "",
+                    emailOtpExpiresAt: 0,
+                    smsSessionId: ""
                 };
 
-                // 1. Update Firestore collections permanently
-                if (userEmail && db) {
-                    try {
-                        const regSnap = await getDocs(query(collection(db, "registrations"), where("email", "==", userEmail)));
-                        for (const d of regSnap.docs) {
-                            await updateDoc(doc(db, "registrations", d.id), updatedData);
-                        }
-                    } catch (e) {
-                        console.warn("Update registrations note:", e.message);
-                    }
+                // Cross-channel rule: new phone -> OTP to old email; new email -> OTP to old phone.
+                if (mobileChanged) await sendEmailOtp(currentEmail, session.fullName);
+                if (emailChanged) await sendSmsOtp(currentMobile);
 
-                    try {
-                        const studSnap = await getDocs(query(collection(db, "students"), where("email", "==", userEmail)));
-                        for (const d of studSnap.docs) {
-                            await updateDoc(doc(db, "students", d.id), updatedData);
-                        }
-                    } catch (e) {
-                        console.warn("Update students note:", e.message);
-                    }
+                if (verifyPanel) verifyPanel.style.display = "block";
+                if (emailOtpTarget) emailOtpTarget.textContent = currentEmail;
+                if (smsOtpTarget) smsOtpTarget.textContent = currentMobile;
+                if (emailOtpBlock) emailOtpBlock.style.display = mobileChanged ? "block" : "none";
+                if (smsOtpBlock) smsOtpBlock.style.display = emailChanged ? "block" : "none";
+                if (emailOtpInput) emailOtpInput.value = "";
+                if (smsOtpInput) smsOtpInput.value = "";
 
-                    try {
-                        await setDoc(doc(db, "users", userEmail), updatedData, { merge: true });
-                    } catch (e) {
-                        console.warn("Update users doc note:", e.message);
-                    }
-
-                    if (activeDocId) {
-                        try {
-                            await updateDoc(doc(db, activeCollection, activeDocId), updatedData);
-                        } catch (e) {
-                            console.warn("Update active doc note:", e.message);
-                        }
-                    }
+                const requested = [];
+                if (mobileChanged) requested.push("a code to your current email");
+                if (emailChanged) requested.push("a code to your current mobile");
+                if (verifyNotice) {
+                    verifyNotice.textContent = `We sent ${requested.join(" and ")}. Enter the code(s) below to confirm the change.`;
                 }
 
-                // 2. Update local storage session
-                const merged = { ...currentUser, ...updatedData };
-                localStorage.setItem("currentUser", JSON.stringify(merged));
-                localStorage.setItem("intraWorldUser", JSON.stringify(merged));
-
-                toggleEdit(false);
-                renderFields(merged);
-
-                const successAlert = document.getElementById("receiptSuccessAlert");
-                const successText = document.getElementById("receiptSuccessText");
-                if (successAlert && successText) {
-                    successText.textContent = "Personal credentials saved successfully!";
-                    successAlert.style.display = "inline-flex";
-                    setTimeout(() => { successAlert.style.display = "none"; }, 5000);
-                }
-
-                alert("✅ Personal credentials and academic details updated successfully!");
-
+                btnSave.innerHTML = '<i class="fa-solid fa-hourglass-half"></i> Awaiting OTP verification';
+                showVerifyStatus("OTP sent. Verification is required before the change is saved.", "info");
             } catch (err) {
-                console.error("Save credentials error:", err);
-                alert("Failed to save changes: " + err.message);
-            } finally {
-                btnSave.disabled = false;
-                btnSave.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Save Changes';
+                pendingChange = null;
+                resetVerification();
+                if (verifyPanel) verifyPanel.style.display = "block";
+                showVerifyStatus(err.message, "error");
+            }
+        });
+    }
+
+    if (btnVerifyEmail) {
+        btnVerifyEmail.addEventListener("click", () => {
+            if (!pendingChange) return;
+            const entered = (emailOtpInput?.value || "").trim();
+
+            if (!pendingChange.emailOtp || Date.now() > pendingChange.emailOtpExpiresAt) {
+                showVerifyStatus("The email OTP expired. Cancel and request a new one.", "error");
+                return;
+            }
+            if (entered !== pendingChange.emailOtp) {
+                showVerifyStatus("Incorrect email OTP. Please try again.", "error");
+                return;
+            }
+
+            pendingChange.emailVerified = true;
+            if (btnVerifyEmail) btnVerifyEmail.disabled = true;
+            if (emailOtpInput) emailOtpInput.disabled = true;
+            showVerifyStatus("Email OTP verified.", "success");
+            finishVerificationIfComplete();
+        });
+    }
+
+    if (btnVerifySms) {
+        btnVerifySms.addEventListener("click", async () => {
+            if (!pendingChange) return;
+            const entered = (smsOtpInput?.value || "").trim();
+            if (!entered) {
+                showVerifyStatus("Please enter the SMS code.", "error");
+                return;
+            }
+
+            btnVerifySms.disabled = true;
+            btnVerifySms.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+
+            try {
+                const res = await fetch(`${API_BASE_URL}/api/verify-sms-otp`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ sessionId: pendingChange.smsSessionId, otp: entered })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.success) {
+                    throw new Error(data.message || "Invalid SMS OTP.");
+                }
+                pendingChange.smsVerified = true;
+                if (smsOtpInput) smsOtpInput.disabled = true;
+                showVerifyStatus("Mobile OTP verified.", "success");
+                finishVerificationIfComplete();
+            } catch (err) {
+                btnVerifySms.disabled = false;
+                btnVerifySms.innerHTML = "Verify";
+                showVerifyStatus(err.message, "error");
             }
         });
     }
@@ -835,13 +810,11 @@ if (document.readyState === "loading") {
         initRender();
         setupPhotoUpload();
         setupAccountDeactivation();
-        setupDegreeReceiptModal();
         setupPersonalCredentialsEditor();
     });
 } else {
     initRender();
     setupPhotoUpload();
     setupAccountDeactivation();
-    setupDegreeReceiptModal();
     setupPersonalCredentialsEditor();
 }

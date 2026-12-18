@@ -282,6 +282,73 @@
             cursor: not-allowed;
         }
 
+        .field-hint {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            line-height: 1.45;
+            color: #94a3b8;
+        }
+        .field-hint i { color: #800020; }
+
+        /* Cross-channel OTP verification panel */
+        .otp-panel {
+            display: none;
+            margin-top: 18px;
+            padding: 16px 18px;
+            border-radius: 12px;
+            border: 1px dashed rgba(128, 0, 32, 0.4);
+            background: rgba(128, 0, 32, 0.04);
+        }
+        .otp-panel-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #800020;
+        }
+        .otp-panel-notice {
+            font-size: 12.5px;
+            color: #475569;
+            margin: 6px 0 12px;
+            line-height: 1.5;
+        }
+        .otp-block { display: none; margin-top: 10px; }
+        .otp-label {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .otp-label i { color: #800020; }
+        .otp-row { display: flex; gap: 8px; align-items: stretch; }
+        .otp-row input {
+            flex: 1;
+            min-width: 0;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 14px;
+            letter-spacing: 0.25em;
+            outline: none;
+        }
+        .otp-row input:focus { border-color: #800020; box-shadow: 0 0 0 3px rgba(128, 0, 32, 0.1); }
+        .otp-row .btn { padding: 10px 18px; white-space: nowrap; }
+        .otp-status {
+            display: none;
+            margin-top: 12px;
+            padding: 9px 12px;
+            border-radius: 8px;
+            font-size: 12.5px;
+            align-items: center;
+            gap: 8px;
+        }
+
         .status-badge {
             display: inline-flex;
             align-items: center;
@@ -416,11 +483,13 @@
                     <div class="info-field">
                         <label><i class="fa-solid fa-envelope" style="color: #64748b; margin-right: 4px;"></i> Email Address</label>
                         <input type="email" id="dbEmail" placeholder="student@example.com" disabled readonly>
+                        <small class="field-hint"><i class="fa-solid fa-lock"></i> Changes require an OTP sent to your registered mobile number.</small>
                     </div>
 
                     <div class="info-field">
                         <label><i class="fa-solid fa-phone" style="color: #64748b; margin-right: 4px;"></i> Mobile Number</label>
                         <input type="text" id="dbMobile" placeholder="Contact number" disabled readonly>
+                        <small class="field-hint"><i class="fa-solid fa-lock"></i> Changes require an OTP sent to your registered email address.</small>
                     </div>
 
                     <div class="info-field">
@@ -461,13 +530,42 @@
                     </div>
                 </div>
 
-                <div style="margin-top: 22px; display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; border-top: 1px solid #e2e8f0; padding-top: 18px;">
-                    <div id="receiptSuccessAlert" style="font-size: 13px; color: #059669; display: none; align-items: center; gap: 8px;">
-                        <i class="fa-solid fa-circle-check"></i> <span id="receiptSuccessText">Academic record updated successfully!</span>
+                <!-- CROSS-CHANNEL OTP VERIFICATION PANEL -->
+                <div id="credentialVerifyPanel" class="otp-panel">
+                    <div class="otp-panel-title">
+                        <i class="fa-solid fa-shield-halved"></i> Cross-channel verification
                     </div>
-                    <button type="button" id="btnOpenReceiptModal" class="btn" style="padding: 11px 22px; border-radius: 10px; font-weight: 600; font-size: 14px; cursor: pointer;">
-                        <i class="fa-solid fa-file-invoice-dollar"></i> Add Degree / Update College via Fee Receipt
-                    </button>
+                    <p id="credentialVerifyNotice" class="otp-panel-notice"></p>
+
+                    <div id="emailOtpBlock" class="otp-block">
+                        <div class="otp-label">
+                            <i class="fa-solid fa-envelope"></i> Code sent to your current email:
+                            <strong id="emailOtpTarget"></strong>
+                        </div>
+                        <div class="otp-row">
+                            <input type="text" id="credentialEmailOtp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6-digit code">
+                            <button type="button" id="btnVerifyCredentialEmailOtp" class="btn">Verify</button>
+                        </div>
+                    </div>
+
+                    <div id="smsOtpBlock" class="otp-block">
+                        <div class="otp-label">
+                            <i class="fa-solid fa-mobile-screen"></i> Code sent to your current mobile:
+                            <strong id="smsOtpTarget"></strong>
+                        </div>
+                        <div class="otp-row">
+                            <input type="text" id="credentialSmsOtp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6-digit code">
+                            <button type="button" id="btnVerifyCredentialSmsOtp" class="btn">Verify</button>
+                        </div>
+                    </div>
+
+                    <div id="credentialVerifyStatus" class="otp-status"></div>
+                </div>
+
+                <div style="margin-top: 22px; border-top: 1px solid #e2e8f0; padding-top: 18px;">
+                    <div id="receiptSuccessAlert" style="font-size: 13px; color: #059669; display: none; align-items: center; gap: 8px;">
+                        <i class="fa-solid fa-circle-check"></i> <span id="receiptSuccessText">Credentials updated successfully!</span>
+                    </div>
                 </div>
             </div>
 
@@ -490,78 +588,6 @@
         </section>
     </main>
 
-    <!-- ADD DEGREE & COLLEGE VIA FEE RECEIPT MODAL -->
-    <div id="receiptModal" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(4px); z-index: 2000; align-items: center; justify-content: center; padding: 20px; overflow-y: auto;">
-        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-top: 4px solid #800020; border-radius: 16px; max-width: 540px; width: 100%; padding: 28px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
-                <div>
-                    <h3 style="color: #0f172a; font-size: 1.25rem; font-weight: 700; display: flex; align-items: center; gap: 10px;">
-                        <i class="fa-solid fa-graduation-cap" style="color: #800020;"></i> Add Verified Degree / College
-                    </h3>
-                    <p style="color: #64748b; font-size: 13px; margin-top: 4px;">
-                        Submit your new college fee receipt. IntraWorld will automatically append the course to your registration record (e.g. <code>BCA(SFGC), MCA(BMSIT)</code>).
-                    </p>
-                </div>
-                <button type="button" id="btnCloseReceiptModal" style="background: transparent; border: none; color: #64748b; font-size: 20px; cursor: pointer; padding: 4px 8px;" title="Close">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-
-            <form id="receiptUploadForm" style="display: flex; flex-direction: column; gap: 16px;">
-                <div class="info-field">
-                    <label for="newCourseName" style="color: #800020; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">
-                        <i class="fa-solid fa-book-bookmark" style="margin-right: 4px;"></i> New Course / Degree
-                    </label>
-                    <input type="text" id="newCourseName" placeholder="e.g. MCA, M.Tech, MBA, M.Sc" required style="background: #ffffff; border: 1.5px solid #cbd5e1; color: #0f172a; padding: 12px 14px; border-radius: 8px; font-size: 14px; outline: none;">
-                </div>
-
-                <div class="info-field">
-                    <label for="newCollegeName" style="color: #800020; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">
-                        <i class="fa-solid fa-building-columns" style="margin-right: 4px;"></i> New College / University Name
-                    </label>
-                    <input type="text" id="newCollegeName" placeholder="e.g. BMS Institute of Technology (BMSIT)" required style="background: #ffffff; border: 1.5px solid #cbd5e1; color: #0f172a; padding: 12px 14px; border-radius: 8px; font-size: 14px; outline: none;">
-                </div>
-
-                <div class="info-field">
-                    <label for="newPassoutYear" style="color: #800020; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">
-                        <i class="fa-solid fa-calendar-check" style="margin-right: 4px;"></i> Expected Passout Batch / Year (Optional)
-                    </label>
-                    <input type="text" id="newPassoutYear" placeholder="e.g. 2026 or 2027" style="background: #ffffff; border: 1.5px solid #cbd5e1; color: #0f172a; padding: 12px 14px; border-radius: 8px; font-size: 14px; outline: none;">
-                </div>
-
-                <div class="info-field">
-                    <label style="color: #800020; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">
-                        <i class="fa-solid fa-file-invoice" style="margin-right: 4px;"></i> Official College Fee Receipt (PDF or Image)
-                    </label>
-                    <input type="file" id="receiptFileInput" accept="application/pdf,image/png,image/jpeg,image/webp" style="display: none;">
-                    <label for="receiptFileInput" class="btn btn-outline" style="cursor: pointer; width: 100%; justify-content: center; padding: 12px; border-style: dashed; border-width: 2px;">
-                        <i class="fa-solid fa-cloud-arrow-up"></i> Select Fee Receipt (Max 5MB)
-                    </label>
-                    <div id="receiptFileDetails" style="display: none; align-items: center; justify-content: space-between; background: #f8fafc; padding: 10px 14px; border-radius: 8px; border: 1px solid #e2e8f0; font-size: 13px; margin-top: 6px;">
-                        <div style="display: flex; align-items: center; gap: 8px; overflow: hidden;">
-                            <i class="fa-solid fa-file-circle-check" style="color: #059669;"></i>
-                            <span id="receiptFileName" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #0f172a;"></span>
-                        </div>
-                        <button type="button" id="btnRemoveReceiptFile" style="background: transparent; border: none; color: #dc2626; cursor: pointer; padding: 2px 6px;">
-                            <i class="fa-solid fa-trash-can"></i>
-                        </button>
-                    </div>
-                </div>
-
-                <div id="receiptStatusMsg" style="display: none; padding: 10px 14px; border-radius: 8px; font-size: 13px; align-items: center; gap: 8px;"></div>
-
-                <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 10px;">
-                    <button type="button" id="btnCancelReceiptModal" class="btn" style="background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; padding: 10px 18px;">
-                        Cancel
-                    </button>
-                    <button type="submit" id="btnSubmitReceipt" class="btn" style="padding: 10px 22px; font-weight: 600;">
-                        <i class="fa-solid fa-shield-check"></i> Verify & Append Degree
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-
     <!-- CONFIRMATION MODAL -->
     <div id="deactivateModal" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(4px); z-index: 2000; align-items: center; justify-content: center; padding: 20px;">
         <div style="background: #ffffff; border: 1px solid #e2e8f0; border-top: 4px solid #dc2626; border-radius: 16px; max-width: 480px; width: 100%; padding: 28px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15); text-align: center;">
@@ -583,9 +609,10 @@
         </div>
     </div>
 
+    <script src="js/app-config.js"></script>
     <script src="js/firebase-config-data.js"></script>
     <script type="module" src="js/firebase-config.js"></script>
     <script type="module" src="js/auth-check.js"></script>
-    <script type="module" src="js/settings.js?v=9.0"></script>
+    <script type="module" src="js/settings.js?v=11.0"></script>
 </body>
 </html>
