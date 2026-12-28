@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Welcome to IntraWorld — The Verified Campus Network</title>
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="stylesheet" href="css/bg-theme.css">
+
+    <meta name="description" content="Welcome to IntraWorld, the verified campus network for higher education. Connect with your college community, share projects and chat in real time.">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="IntraWorld">
+    <meta property="og:title" content="Welcome to IntraWorld">
+    <meta property="og:description" content="The verified campus network for higher education.">
+    <meta property="og:image" content="logo.png">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* ================= TOKENS ================= */
+        :root {
+            --maroon: #800020;
+            --maroon-hover: #630517;
+            --maroon-dark: #4a0310;
+            --maroon-soft: rgba(128, 0, 32, 0.07);
+            --maroon-line: rgba(128, 0, 32, 0.18);
+            --maroon-line-strong: rgba(128, 0, 32, 0.35);
+
+            --canvas: #f8fafc;
+            --ink: #0f172a;
+            --body: #475569;
+            --muted: #64748b;
+            --dim: #94a3b8;
+            --line: #e2e8f0;
+
+            --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+            --shadow-md: 0 10px 30px rgba(15, 23, 42, 0.07);
+            --shadow-lg: 0 24px 60px rgba(74, 3, 16, 0.12);
+
+            --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+            --font-display: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: var(--font-body);
+            background: var(--canvas);
+            color: var(--body);
+            line-height: 1.65;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        img { max-width: 100%; display: block; }
+        a { color: inherit; }
+
+        .container { width: 100%; max-width: 1160px; margin: 0 auto; padding: 0 28px; }
+
+        /* ================= NAVBAR ================= */
+        .nav-wrapper {
+            position: sticky;
+            top: 14px;
+            z-index: 1000;
+            width: 100%;
+            max-width: 1160px;
+            margin: 0 auto;
+            padding: 0 28px;
+        }
+
+        .navbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 26px;
+            width: fit-content;
+            max-width: 100%;
+            margin: 0 auto;
+            padding: 9px 16px 9px 20px;
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            text-decoration: none;
+            color: var(--maroon);
+            flex-shrink: 0;
+        }
+
+        .nav-logo { width: 36px; height: 36px; object-fit: contain; }
+
+        .nav-brand-text {
+            font-family: var(--font-display);
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .nav-menu { display: flex; align-items: center; gap: 2px; list-style: none; }
+
+        .nav-menu a {
+            display: inline-block;
+            padding: 7px 12px;
+            border-radius: 999px;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--muted);
+            transition: color 0.2s ease, background 0.2s ease;
+        }
+
+        .nav-menu a:hover { color: var(--maroon); background: var(--maroon-soft); }
+
+        .nav-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+
+        .nav-toggle {
+            display: none;
+            width: 40px;
+            height: 40px;
+            border: 1px solid var(--line);
+            border-radius: 50%;
+            background: #fff;
+            color: var(--maroon);
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        /* ================= BUTTONS ================= */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 18px;
+            border-radius: 999px;
+            border: 1.5px solid transparent;
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+        }
+
+        .btn-primary {
+            background: var(--maroon);
+            color: #fff;
+            box-shadow: 0 8px 20px rgba(128, 0, 32, 0.22);
+        }
+
+        .btn-primary:hover { background: var(--maroon-hover); transform: translateY(-2px); }
+
+        .btn-outline {
+            background: #fff;
+            color: var(--ink);
+            border-color: var(--line);
+        }
+
+        .btn-outline:hover { border-color: var(--maroon-line-strong); color: var(--maroon); transform: translateY(-2px); }
+
+        .btn-lg { padding: 13px 24px; font-size: 14px; }
+
+        .btn-nav-login {
+            padding: 8px 14px;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--maroon);
+            text-decoration: none;
+            border-radius: 999px;
+        }
+
+        .btn-nav-login:hover { background: var(--maroon-soft); }
+
+        .btn-nav-register {
+            padding: 8px 16px;
+            font-size: 12.5px;
+            font-weight: 700;
+            border-radius: 999px;
+            background: var(--maroon);
+            color: #fff;
+            text-decoration: none;
+            box-shadow: 0 6px 16px rgba(128, 0, 32, 0.2);
+        }
+
+        .btn-nav-register:hover { background: var(--maroon-hover); }
+
+        /* ================= WELCOME ================= */
+        .welcome {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 64px 0 56px;
+        }
+
+        .welcome-inner {
+            max-width: 720px;
+            margin: 0 auto;
+            text-align: center;
+            position: relative;
+        }
+
+        .welcome-emblem {
+            width: 150px;
+            height: 150px;
+            margin: 0 auto 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .welcome-emblem img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            filter: drop-shadow(0 12px 26px rgba(128, 0, 32, 0.18));
+        }
+
+        .welcome-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            background: #fff;
+            border: 1px solid var(--line);
+            box-shadow: var(--shadow-sm);
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--maroon);
+            margin-bottom: 16px;
+        }
+
+        .welcome-badge .dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #10b981;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16);
+        }
+
+        .welcome-title {
+            font-family: var(--font-display);
+            font-size: clamp(2.3rem, 5.4vw, 3.6rem);
+            line-height: 1.05;
+            letter-spacing: -0.04em;
+            color: var(--ink);
+            margin-bottom: 14px;
+        }
+
+        .welcome-title span { color: var(--maroon); }
+
+        .welcome-subtitle {
+            font-size: 15.5px;
+            line-height: 1.7;
+            color: var(--muted);
+            max-width: 560px;
+            margin: 0 auto 26px;
+        }
+
+        .welcome-actions {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 22px;
+        }
+
+        .welcome-checks {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 6px 18px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--muted);
+        }
+
+        .welcome-checks span { display: inline-flex; align-items: center; gap: 6px; }
+        .welcome-checks i { color: #10b981; font-size: 12px; }
+
+        /* ================= HIGHLIGHTS ================= */
+        .highlights {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            max-width: 960px;
+            margin: 52px auto 0;
+        }
+
+        .highlight {
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            padding: 22px;
+            text-align: left;
+            box-shadow: var(--shadow-sm);
+            transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+        }
+
+        .highlight:hover {
+            transform: translateY(-3px);
+            border-color: var(--maroon-line);
+            box-shadow: var(--shadow-md);
+        }
+
+        .highlight-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 11px;
+            background: var(--maroon-soft);
+            border: 1px solid var(--maroon-line);
+            color: var(--maroon);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            margin-bottom: 12px;
+        }
+
+        .highlight h2 {
+            font-family: var(--font-display);
+            font-size: 14.5px;
+            color: var(--ink);
+            margin-bottom: 4px;
+            letter-spacing: -0.01em;
+        }
+
+        .highlight p { font-size: 11.5px; color: var(--muted); }
+
+        /* ================= FOOTER ================= */
+        .site-footer {
+            background: #fff;
+            border-top: 1px solid var(--line);
+            padding: 22px 0;
+            margin-top: auto;
+        }
+
+        .footer-inner {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            font-size: 11.5px;
+            color: var(--dim);
+            text-align: center;
+        }
+
+        .footer-brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--muted);
+            font-weight: 600;
+        }
+
+        .footer-brand img { width: 24px; height: 24px; object-fit: contain; }
+        .footer-brand strong { color: var(--maroon); }
+
+        /* ================= REVEAL ================= */
+        .js .reveal { opacity: 0; transform: translateY(16px); transition: opacity 0.55s ease, transform 0.55s ease; }
+        .js .reveal.visible { opacity: 1; transform: none; }
+
+        /* ================= LEGAL MODAL ================= */
+        .legal-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 5000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(15, 23, 42, 0.5);
+            backdrop-filter: blur(4px);
+        }
+
+        .legal-modal.open { display: flex; }
+
+        .legal-modal-card {
+            background: #fff;
+            border-radius: 16px;
+            border-top: 4px solid var(--maroon);
+            max-width: 540px;
+            width: 100%;
+            max-height: 80vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .legal-modal-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .legal-modal-head h3 { font-family: var(--font-display); font-size: 15px; color: var(--maroon); }
+
+        .legal-modal-close { border: none; background: transparent; font-size: 17px; color: var(--muted); cursor: pointer; }
+
+        .legal-modal-body { padding: 20px; overflow-y: auto; font-size: 12px; line-height: 1.7; color: var(--body); }
+        .legal-modal-body h4 { color: var(--ink); font-size: 12.5px; margin: 0 0 5px; }
+        .legal-modal-body p { margin-bottom: 13px; }
+
+        .legal-modal-foot { padding: 13px 20px; border-top: 1px solid var(--line); text-align: right; }
+
+        /* ================= RESPONSIVE ================= */
+        @media (max-width: 900px) {
+            .nav-menu {
+                display: none;
+                position: absolute;
+                top: calc(100% + 10px);
+                left: 0;
+                right: 0;
+                flex-direction: column;
+                align-items: stretch;
+                gap: 3px;
+                padding: 10px;
+                background: #fff;
+                border: 1px solid var(--line);
+                border-radius: 14px;
+                box-shadow: var(--shadow-md);
+            }
+
+            .nav-menu.open { display: flex; }
+            .nav-menu a { padding: 10px 13px; border-radius: 8px; }
+            .nav-toggle { display: inline-flex; align-items: center; justify-content: center; }
+            .nav-actions .btn-nav-login { display: none; }
+            .navbar { position: relative; width: 100%; gap: 16px; }
+
+            .welcome { padding: 44px 0 40px; }
+            .highlights { grid-template-columns: 1fr; margin-top: 36px; }
+        }
+
+        @media (max-width: 560px) {
+            .container { padding: 0 18px; }
+            .nav-wrapper { padding: 0 14px; top: 10px; }
+            .navbar { padding: 7px 9px 7px 13px; }
+            .nav-brand-text { font-size: 16px; }
+            .nav-logo { width: 32px; height: 32px; }
+            .nav-actions .btn-nav-register { padding: 7px 12px; font-size: 11.5px; }
+            .welcome-emblem { width: 120px; height: 120px; margin-bottom: 6px; }
+            .welcome-actions .btn { width: 100%; }
+            .footer-inner { flex-direction: column; align-items: center; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            *, *::before, *::after {
+                animation-duration: 0.001ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.001ms !important;
+            }
+            .js .reveal { opacity: 1; transform: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ================= NAVBAR ================= -->
+    <div class="nav-wrapper">
+        <header class="navbar">
+            <nav aria-label="Main">
+                <ul class="nav-menu" id="navMenu">
+                    <li><a href="overview.html">Overview</a></li>
+                </ul>
+            </nav>
+
+            <button type="button" class="nav-toggle" id="navToggle" aria-label="Open menu" aria-controls="navMenu" aria-expanded="false">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+
+            <div class="nav-actions">
+                <a href="login.html" class="btn-nav-login"><i class="fa-solid fa-arrow-right-to-bracket"></i> Sign in</a>
+                <a href="register.html" class="btn-nav-register"><i class="fa-solid fa-user-plus"></i> Get started</a>
+            </div>
+        </header>
+    </div>
+
+    <!-- ================= WELCOME ================= -->
+    <main class="welcome">
+        <div class="container">
+            <div class="welcome-inner">
+                <div class="welcome-emblem">
+                    <img src="logo-mark.png" alt="IntraWorld emblem">
+                </div>
+
+                <div class="welcome-badge"><span class="dot"></span> Verified Student Network &bull; Campus Locked</div>
+
+                <h1 class="welcome-title">Welcome to <span>IntraWorld</span></h1>
+
+                <p class="welcome-subtitle">
+                    The verified campus network for higher education. Connect with your college
+                    community, share projects, follow campus notices and chat in real time.
+                </p>
+
+                <div class="welcome-actions">
+                    <a href="register.html" class="btn btn-primary btn-lg">
+                        <i class="fa-solid fa-graduation-cap"></i> Create your account
+                    </a>
+                    <a href="login.html" class="btn btn-outline btn-lg">
+                        <i class="fa-solid fa-arrow-right-to-bracket"></i> Sign in
+                    </a>
+                </div>
+
+                <div class="welcome-checks">
+                    <span><i class="fa-solid fa-circle-check"></i> ID-card verified</span>
+                    <span><i class="fa-solid fa-circle-check"></i> Email &amp; SMS OTP</span>
+                    <span><i class="fa-solid fa-circle-check"></i> Admin approved</span>
+                </div>
+            </div>
+
+            <div class="highlights">
+                <article class="highlight reveal">
+                    <div class="highlight-icon"><i class="fa-solid fa-user-check"></i></div>
+                    <h2>Verified students</h2>
+                    <p>Every account is checked with an ID card, contact OTPs and administrator approval.</p>
+                </article>
+
+                <article class="highlight reveal">
+                    <div class="highlight-icon"><i class="fa-solid fa-building-columns"></i></div>
+                    <h2>Campus communities</h2>
+                    <p>Your college gets its own locked space for official notices, events and student posts.</p>
+                </article>
+
+                <article class="highlight reveal">
+                    <div class="highlight-icon"><i class="fa-solid fa-comments"></i></div>
+                    <h2>Built for collaboration</h2>
+                    <p>Share projects, notes and files, message classmates and connect across campuses.</p>
+                </article>
+            </div>
+        </div>
+    </main>
+
+    <!-- ================= FOOTER ================= -->
+    <footer class="site-footer">
+        <div class="container">
+            <div class="footer-inner">
+                <div class="footer-brand">
+                    <span>&copy; 2026 <strong>IntraWorld</strong> &bull; Saajan Team</span>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ================= LEGAL MODAL ================= -->
+    <div class="legal-modal" id="legalModal" role="dialog" aria-modal="true" aria-labelledby="legalModalTitle">
+        <div class="legal-modal-card">
+            <div class="legal-modal-head">
+                <h3 id="legalModalTitle">Privacy Policy</h3>
+                <button type="button" class="legal-modal-close" onclick="closeLegalModal()" aria-label="Close">&#10005;</button>
+            </div>
+            <div class="legal-modal-body" id="legalModalBody"></div>
+            <div class="legal-modal-foot">
+                <button type="button" class="btn btn-primary" onclick="closeLegalModal()" style="padding: 7px 18px;">I understand</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            /* ---------- Mobile navigation ---------- */
+            var toggle = document.getElementById('navToggle');
+            var menu = document.getElementById('navMenu');
+
+            if (toggle && menu) {
+                toggle.addEventListener('click', function () {
+                    var open = menu.classList.toggle('open');
+                    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+                    toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+                });
+
+                menu.addEventListener('click', function (event) {
+                    if (event.target.tagName === 'A') {
+                        menu.classList.remove('open');
+                        toggle.setAttribute('aria-expanded', 'false');
+                        toggle.setAttribute('aria-label', 'Open menu');
+                    }
+                });
+            }
+
+            /* ---------- Scroll reveal ---------- */
+            var revealEls = Array.prototype.slice.call(document.querySelectorAll('.reveal'));
+            var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+            if (reduceMotion || !('IntersectionObserver' in window)) {
+                revealEls.forEach(function (el) { el.classList.add('visible'); });
+            } else {
+                var observer = new IntersectionObserver(function (entries) {
+                    entries.forEach(function (entry) {
+                        if (entry.isIntersecting) {
+                            entry.target.classList.add('visible');
+                            observer.unobserve(entry.target);
+                        }
+                    });
+                }, { threshold: 0.12 });
+
+                revealEls.forEach(function (el) { observer.observe(el); });
+            }
+
+            /* ---------- Legal modal ---------- */
+            var legalContent = {
+                privacy: {
+                    title: 'Privacy Policy',
+                    html: '<h4>1. Student data protection</h4>' +
+                        '<p>IntraWorld is committed to preserving student privacy. Your registered email address, mobile number and authentication credentials are never shared with third-party advertising networks.</p>' +
+                        '<h4>2. Academic record security</h4>' +
+                        '<p>Academic data such as your college name, course qualifications and uploaded documents are used exclusively to verify genuine student membership and campus community access.</p>' +
+                        '<h4>3. Zero spam &amp; secure communication</h4>' +
+                        '<p>Messages and campus interactions are restricted to authenticated students. One-time passwords are delivered over secure email and SMS channels.</p>'
+                },
+                terms: {
+                    title: 'Terms & Conditions',
+                    html: '<h4>1. Genuine student community</h4>' +
+                        '<p>By creating an account you certify that you are a genuine university or college student. Automated accounts, bots and impersonation are strictly prohibited.</p>' +
+                        '<h4>2. Academic respect &amp; conduct</h4>' +
+                        '<p>Discussions in college feeds and direct messages must uphold mutual respect, ethical conduct and constructive academic collaboration.</p>' +
+                        '<h4>3. Profile credential verification</h4>' +
+                        '<p>College names, degree enrollments and academic certificates may be verified and updated through your profile settings.</p>'
+                }
+            };
+
+            window.openLegalModal = function (type) {
+                var content = legalContent[type] || legalContent.privacy;
+                var modal = document.getElementById('legalModal');
+                var title = document.getElementById('legalModalTitle');
+                var body = document.getElementById('legalModalBody');
+                if (!modal || !title || !body) return;
+                title.textContent = content.title;
+                body.innerHTML = content.html;
+                modal.classList.add('open');
+            };
+
+            window.closeLegalModal = function () {
+                var modal = document.getElementById('legalModal');
+                if (modal) modal.classList.remove('open');
+            };
+
+            var legalModal = document.getElementById('legalModal');
+            if (legalModal) {
+                legalModal.addEventListener('click', function (event) {
+                    if (event.target === legalModal) window.closeLegalModal();
+                });
+            }
+        })();
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "name": "intraworld-backend",
+  "version": "1.0.0",
+  "description": "Express API for IntraWorld: email/SMS OTP delivery and student document analysis",
+  "type": "module",
+  "main": "api/server.js",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node api/server.js"
+  },
+  "dependencies": {
+    "axios": "^1.6.8",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2"
+  }
+}

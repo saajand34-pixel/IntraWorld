@@ -1,0 +1,2159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IntraWorld Overview — Project Presentation</title>
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="stylesheet" href="css/bg-theme.css">
+
+    <meta name="description" content="IntraWorld: AI-Verified Campus Network — Final Year Project Presentation.">
+
+    <!-- Fonts & Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* ================= DESIGN TOKENS ================= */
+        :root {
+            --maroon: #800020;
+            --maroon-hover: #630517;
+            --maroon-dark: #4a0310;
+            --maroon-deep: #24020a;
+            --gold-accent: #d4a373;
+            --maroon-soft: rgba(128, 0, 32, 0.08);
+            --maroon-line: rgba(128, 0, 32, 0.18);
+            --maroon-line-strong: rgba(128, 0, 32, 0.35);
+
+            --canvas: #f8f7f9;
+            --surface: rgba(255, 255, 255, 0.9);
+
+            --ink: #0f172a;
+            --body: #334155;
+            --muted: #64748b;
+            --dim: #94a3b8;
+            --line: rgba(148, 163, 184, 0.28);
+
+            --green-bg: #ecfdf5;
+            --green-line: #a7f3d0;
+            --green-ink: #047857;
+
+            --red-bg: #fef2f2;
+            --red-line: #fecaca;
+            --red-ink: #b91c1c;
+
+            --shadow-sm: 0 4px 16px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(128, 0, 32, 0.04);
+            --shadow-md: 0 12px 32px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(128, 0, 32, 0.05);
+            --shadow-lg: 0 24px 60px rgba(36, 2, 10, 0.22);
+
+            --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+            --font-display: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html {
+            scroll-behavior: smooth;
+            scroll-padding-top: 90px;
+        }
+
+        body {
+            font-family: var(--font-body);
+            background: var(--canvas);
+            color: var(--body);
+            line-height: 1.55;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        a { color: inherit; }
+        img { max-width: 100%; display: block; }
+
+        /* ================= TOP PROGRESS BAR ================= */
+        .deck-progress {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3.5px;
+            background: rgba(128, 0, 32, 0.1);
+            z-index: 120;
+        }
+
+        .deck-progress-bar {
+            height: 100%;
+            width: 10%;
+            background: linear-gradient(90deg, var(--maroon), #b91c48, var(--gold-accent));
+            transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+            border-radius: 0 999px 999px 0;
+        }
+
+        /* ================= TOP BAR ================= */
+        .deck-topbar {
+            position: fixed;
+            top: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+            width: auto;
+            max-width: calc(100% - 32px);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            padding: 8px 10px 8px 18px;
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.65);
+            border-radius: 999px;
+            box-shadow: 0 8px 28px rgba(15, 23, 42, 0.1), 0 0 0 1px rgba(128, 0, 32, 0.08);
+        }
+
+        .deck-topbar-label {
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--ink);
+            white-space: nowrap;
+        }
+
+        .deck-topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 8px 15px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: none;
+            border: 1.5px solid transparent;
+            white-space: nowrap;
+            transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--maroon), #a11238);
+            color: #fff;
+            box-shadow: 0 6px 16px rgba(128, 0, 32, 0.26);
+        }
+
+        .btn-primary:hover { background: var(--maroon-hover); transform: translateY(-2px); }
+
+        .btn-ghost {
+            color: var(--maroon);
+            border-color: var(--maroon-line-strong);
+            background: rgba(255, 255, 255, 0.6);
+        }
+
+        .btn-ghost:hover { background: var(--maroon-soft); transform: translateY(-2px); }
+
+        .btn-name {
+            font-family: inherit;
+            cursor: pointer;
+            color: var(--maroon);
+            border-color: var(--maroon-line-strong);
+            background: rgba(128, 0, 32, 0.05);
+        }
+
+        .btn-name:hover { background: var(--maroon-soft); transform: translateY(-2px); }
+
+        .btn-lg { padding: 13px 26px; font-size: 14px; }
+
+        /* ================= SIDE RAIL ================= */
+        .deck-rail {
+            position: fixed;
+            right: 22px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 90;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 6px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.72);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .rail-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 999px;
+            border: none;
+            padding: 0;
+            background: #cbd5e1;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+
+        .rail-dot:hover { background: var(--maroon-line-strong); }
+
+        .rail-dot.active {
+            height: 24px;
+            background: linear-gradient(180deg, var(--maroon), #b91c48);
+        }
+
+        /* ================= EXECUTIVE SLIDE BACKGROUNDS ================= */
+        .deck { padding-top: 86px; }
+
+        .slide {
+            min-height: 88vh;
+            display: flex;
+            align-items: center;
+            padding: 70px 28px;
+            position: relative;
+            overflow: hidden;
+            isolation: isolate;
+            /* Light Executive Porcelain + Subtle Maroon Ambient Wash */
+            background:
+                radial-gradient(circle at 12% 14%, rgba(128, 0, 32, 0.085) 0%, transparent 42%),
+                radial-gradient(circle at 88% 84%, rgba(212, 163, 115, 0.14) 0%, transparent 44%),
+                linear-gradient(155deg, #ffffff 0%, #f8f6f9 52%, #f3eff4 100%);
+        }
+
+        /* Subtle Architectural Dot Grid on Content Slides */
+        .slide::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image: radial-gradient(rgba(128, 0, 32, 0.09) 1px, transparent 1px);
+            background-size: 26px 26px;
+            mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, #000 55%, transparent 100%);
+            -webkit-mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, #000 55%, transparent 100%);
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        /* Decorative Soft Corner Accent Ribbon */
+        .slide::after {
+            content: "";
+            position: absolute;
+            top: -120px;
+            right: -120px;
+            width: 360px;
+            height: 360px;
+            border-radius: 50%;
+            border: 1px solid rgba(128, 0, 32, 0.08);
+            box-shadow: 0 0 0 42px rgba(128, 0, 32, 0.025), 0 0 0 86px rgba(128, 0, 32, 0.015);
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        /* Alternate Content Slide Palette (Cool Executive Slate-Ivory) */
+        .slide:nth-child(even) {
+            background:
+                radial-gradient(circle at 86% 16%, rgba(128, 0, 32, 0.075) 0%, transparent 42%),
+                radial-gradient(circle at 14% 86%, rgba(30, 41, 59, 0.06) 0%, transparent 46%),
+                linear-gradient(160deg, #f8fafc 0%, #ffffff 55%, #f5f3f7 100%);
+        }
+
+        /* Dark Hero Executive Theme for Slide 1 (Title) & Slide 10 (Thank You) */
+        .slide.slide-hero {
+            background:
+                radial-gradient(circle at 20% 20%, rgba(185, 28, 72, 0.34) 0%, transparent 46%),
+                radial-gradient(circle at 82% 80%, rgba(212, 163, 115, 0.18) 0%, transparent 44%),
+                linear-gradient(135deg, #1b0308 0%, #3b0512 46%, #14111d 100%);
+            color: rgba(255, 255, 255, 0.88);
+        }
+
+        .slide.slide-hero::before {
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+            background-size: 44px 44px;
+            mask-image: radial-gradient(ellipse 85% 85% at 50% 50%, #000 45%, transparent 100%);
+            -webkit-mask-image: radial-gradient(ellipse 85% 85% at 50% 50%, #000 45%, transparent 100%);
+        }
+
+        .slide.slide-hero::after {
+            border-color: rgba(255, 255, 255, 0.07);
+            box-shadow: 0 0 0 48px rgba(255, 255, 255, 0.025), 0 0 0 98px rgba(212, 163, 115, 0.02);
+        }
+
+        .slide-inner {
+            width: 100%;
+            max-width: 1080px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        .slide-num {
+            position: absolute;
+            top: -32px;
+            right: 0;
+            font-family: var(--font-display);
+            font-size: clamp(3.5rem, 7vw, 5.5rem);
+            font-weight: 800;
+            line-height: 1;
+            color: rgba(128, 0, 32, 0.075);
+            pointer-events: none;
+            user-select: none;
+        }
+
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            margin-bottom: 12px;
+            border-radius: 999px;
+            background: rgba(128, 0, 32, 0.08);
+            border: 1px solid var(--maroon-line);
+            color: var(--maroon);
+            font-size: 10.5px;
+            font-weight: 800;
+            letter-spacing: 0.09em;
+            text-transform: uppercase;
+        }
+
+        .slide.slide-hero .eyebrow {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.22);
+            color: #f8d7df;
+            backdrop-filter: blur(10px);
+        }
+
+        .slide-inner > .eyebrow {
+            display: flex;
+            width: fit-content;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .slide-title {
+            font-family: var(--font-display);
+            font-size: clamp(1.75rem, 3.6vw, 2.65rem);
+            line-height: 1.12;
+            letter-spacing: -0.03em;
+            color: var(--ink);
+            margin: 0 auto 10px;
+            max-width: 840px;
+            text-align: center;
+            text-wrap: balance;
+        }
+
+        .slide-lead {
+            font-size: 14.5px;
+            color: var(--muted);
+            max-width: 700px;
+            margin: 0 auto 26px;
+            text-align: center;
+            text-wrap: balance;
+        }
+
+        .slide.slide-hero .slide-lead { color: rgba(255, 255, 255, 0.78); }
+
+        @media screen {
+            html, body {
+                height: 100%;
+                overflow: hidden;
+            }
+
+            .deck {
+                height: 100vh;
+                height: 100dvh;
+                padding-top: 0;
+                overflow: hidden;
+            }
+
+            .slide {
+                display: none;
+                height: 100vh;
+                height: 100dvh;
+                min-height: 0;
+                align-items: flex-start;
+                padding: 86px 28px 80px;
+                overflow-x: hidden;
+                overflow-y: auto;
+                scrollbar-width: thin;
+            }
+
+            .slide.is-active { display: flex; }
+
+            .slide-inner {
+                margin-top: auto;
+                margin-bottom: auto;
+            }
+
+            .slide.is-fitted {
+                align-items: center;
+                justify-content: center;
+                overflow: hidden;
+            }
+
+            .slide.is-fitted .slide-inner {
+                flex-shrink: 0;
+                margin: 0;
+                transform-origin: center center;
+            }
+        }
+
+        /* ================= TITLE SLIDE (DARK HERO) ================= */
+        .title-slide { text-align: center; }
+
+        .title-logo {
+            width: 240px;
+            height: 240px;
+            object-fit: contain;
+            margin: -24px auto -50px;
+            filter: drop-shadow(0 14px 32px rgba(0, 0, 0, 0.45));
+        }
+
+        .title-slide h1 {
+            font-family: var(--font-display);
+            font-size: clamp(2.9rem, 7vw, 5.2rem);
+            line-height: 0.98;
+            letter-spacing: -0.045em;
+            color: #ffffff;
+            margin-bottom: 10px;
+        }
+
+        .title-slide h1 span {
+            background: linear-gradient(135deg, #ff9eb5, #f5cfa0);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .title-tagline {
+            font-family: var(--font-display);
+            font-size: clamp(1.05rem, 2.2vw, 1.4rem);
+            font-weight: 700;
+            color: #f5cfa0;
+            letter-spacing: 0.02em;
+            margin-bottom: 10px;
+        }
+
+        .title-sub {
+            font-size: 15px;
+            color: rgba(255, 255, 255, 0.78);
+            max-width: 600px;
+            margin: 0 auto 24px;
+            text-wrap: balance;
+        }
+
+        .title-chips {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            max-width: 840px;
+            margin: 0 auto;
+        }
+
+        .title-chips span {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 16px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #ffffff;
+        }
+
+        .title-chips i { color: #f5cfa0; }
+        .title-chips span[hidden] { display: none; }
+
+        /* ================= GRIDS & GLASS CARDS ================= */
+        .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+
+        .card {
+            background: var(--surface);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+            border-radius: 16px;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+        }
+
+        .card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--maroon), rgba(185, 28, 72, 0.4), transparent);
+            opacity: 0.7;
+        }
+
+        .card:hover {
+            transform: translateY(-3px);
+            border-color: var(--maroon-line);
+            box-shadow: var(--shadow-md);
+        }
+
+        .card-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, rgba(128, 0, 32, 0.1), rgba(185, 28, 72, 0.05));
+            border: 1px solid var(--maroon-line);
+            color: var(--maroon);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            margin-bottom: 11px;
+        }
+
+        .card h3 {
+            font-family: var(--font-display);
+            font-size: 15px;
+            color: var(--ink);
+            margin-bottom: 6px;
+            letter-spacing: -0.01em;
+        }
+
+        .card p { font-size: 12.5px; line-height: 1.55; color: var(--muted); }
+
+        .card ul { list-style: none; display: grid; gap: 7px; margin-top: 10px; }
+
+        .card li {
+            display: flex;
+            gap: 8px;
+            align-items: flex-start;
+            font-size: 12.5px;
+            line-height: 1.45;
+            color: var(--body);
+        }
+
+        .card li i { color: var(--maroon); font-size: 10px; margin-top: 4px; flex-shrink: 0; }
+        .card li i.ok { color: var(--green-ink); }
+        .card li i.bad { color: var(--red-ink); }
+
+        /* ================= CONTEXT / NOTE STRIP ================= */
+        .note-strip {
+            display: flex;
+            gap: 11px;
+            align-items: flex-start;
+            margin-top: 16px;
+            padding: 13px 16px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(8px);
+            border: 1px solid var(--maroon-line);
+            border-left: 4px solid var(--maroon);
+            box-shadow: var(--shadow-sm);
+            font-size: 12.5px;
+            color: var(--body);
+        }
+
+        .note-strip i { color: var(--maroon); margin-top: 3px; flex-shrink: 0; }
+        .note-strip span { text-align: left; line-height: 1.5; }
+
+        .context-banner {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 15px 20px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #2b020c, var(--maroon));
+            color: #fff;
+            margin-bottom: 16px;
+            box-shadow: var(--shadow-md);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        .context-banner i {
+            font-size: 20px;
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.14);
+            color: #f5cfa0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .context-banner p { font-size: 13.5px; line-height: 1.5; color: rgba(255, 255, 255, 0.92); }
+        .context-banner strong { color: #fff; }
+
+        /* ================= TABLES ================= */
+        .data-table-wrap {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: var(--shadow-md);
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12.5px;
+            text-align: left;
+        }
+
+        .data-table th {
+            background: #f1f5f9;
+            color: var(--ink);
+            font-family: var(--font-display);
+            font-size: 11.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 13px 16px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .data-table th.col-highlight {
+            background: linear-gradient(135deg, var(--maroon-dark), var(--maroon));
+            color: #fff;
+        }
+
+        .data-table td {
+            padding: 12px 16px;
+            border-bottom: 1px solid rgba(226, 232, 240, 0.75);
+            color: var(--body);
+            vertical-align: middle;
+        }
+
+        .data-table tr:last-child td { border-bottom: none; }
+
+        .data-table td.col-highlight {
+            background: rgba(128, 0, 32, 0.045);
+            font-weight: 600;
+            color: var(--ink);
+        }
+
+        .badge-pass {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: var(--green-bg);
+            border: 1px solid var(--green-line);
+            color: var(--green-ink);
+            font-size: 10.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .badge-no { color: var(--red-ink); font-weight: 600; }
+        .badge-yes { color: var(--green-ink); font-weight: 700; }
+
+        /* ================= ARCHITECTURE FLOW ================= */
+        .arch-flow {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr;
+            align-items: stretch;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .arch-node {
+            background: var(--surface);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            padding: 16px 14px;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            text-align: center;
+        }
+
+        .arch-node.featured {
+            border-color: var(--maroon-line-strong);
+            background: linear-gradient(180deg, #ffffff, rgba(128, 0, 32, 0.05));
+            box-shadow: var(--shadow-md);
+        }
+
+        .arch-node-icon {
+            width: 40px;
+            height: 40px;
+            margin: 0 auto 10px;
+            border-radius: 11px;
+            background: var(--maroon-soft);
+            border: 1px solid var(--maroon-line);
+            color: var(--maroon);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+
+        .arch-node h3 {
+            font-family: var(--font-display);
+            font-size: 13.5px;
+            color: var(--ink);
+            margin-bottom: 4px;
+        }
+
+        .arch-node p {
+            font-size: 11.5px;
+            color: var(--muted);
+            margin-bottom: 10px;
+            line-height: 1.45;
+        }
+
+        .arch-arrow {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--maroon);
+            font-size: 14px;
+            gap: 3px;
+        }
+
+        .arch-arrow span {
+            font-size: 9px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--muted);
+            white-space: nowrap;
+        }
+
+        .chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: auto; }
+
+        .chips span {
+            font-size: 10.5px;
+            font-weight: 700;
+            padding: 4px 9px;
+            border-radius: 999px;
+            background: #f8fafc;
+            border: 1px solid var(--line);
+            color: var(--body);
+        }
+
+        .chips span.hot {
+            background: var(--maroon-soft);
+            border-color: var(--maroon-line);
+            color: var(--maroon);
+        }
+
+        /* ================= DFD & ER DIAGRAMS ================= */
+        .diagram-panel {
+            background: var(--surface);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            border-radius: 16px;
+            padding: 18px 20px;
+            box-shadow: var(--shadow-md);
+        }
+
+        .diagram-panel h3 {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: var(--font-display);
+            font-size: 14.5px;
+            color: var(--ink);
+            margin-bottom: 14px;
+        }
+
+        .diagram-panel h3 i { color: var(--maroon); }
+
+        .dfd-steps { display: grid; gap: 8px; }
+
+        .dfd-step {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 11px;
+            background: rgba(248, 250, 252, 0.85);
+            border: 1px solid var(--line);
+            font-size: 12px;
+        }
+
+        .dfd-num {
+            width: 24px;
+            height: 24px;
+            border-radius: 7px;
+            background: linear-gradient(135deg, var(--maroon), #a11238);
+            color: #fff;
+            font-family: var(--font-display);
+            font-size: 11px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .dfd-step strong { color: var(--ink); display: block; font-size: 12px; }
+        .dfd-step small { color: var(--muted); font-size: 11px; }
+
+        .er-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+
+        .er-entity {
+            border: 1px solid var(--line);
+            border-radius: 11px;
+            overflow: hidden;
+            background: #fff;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+        }
+
+        .er-head {
+            background: linear-gradient(135deg, var(--maroon-dark), var(--maroon));
+            color: #fff;
+            padding: 7px 11px;
+            font-family: var(--font-display);
+            font-size: 11.5px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .er-head span {
+            font-size: 9.5px;
+            background: rgba(255, 255, 255, 0.18);
+            padding: 1px 6px;
+            border-radius: 999px;
+        }
+
+        .er-fields {
+            padding: 8px 11px;
+            list-style: none;
+            display: grid;
+            gap: 4px;
+            font-size: 11px;
+            color: var(--body);
+        }
+
+        .er-fields code {
+            font-family: monospace;
+            font-size: 10.5px;
+            color: var(--maroon);
+            font-weight: 700;
+        }
+
+        .er-rel-strip {
+            margin-top: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .er-rel-strip span {
+            font-size: 10.5px;
+            font-weight: 700;
+            padding: 4px 9px;
+            border-radius: 999px;
+            background: var(--maroon-soft);
+            border: 1px solid var(--maroon-line);
+            color: var(--maroon);
+        }
+
+        /* ================= UI SCREENSHOT MOCKUPS ================= */
+        .mockup-card {
+            background: var(--surface);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: var(--shadow-md);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .mockup-chrome {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 12px;
+            background: #f1f5f9;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .mockup-dot { width: 8px; height: 8px; border-radius: 50%; background: #cbd5e1; }
+        .mockup-dot.r { background: #f87171; }
+        .mockup-dot.y { background: #fbbf24; }
+        .mockup-dot.g { background: #34d399; }
+
+        .mockup-url {
+            margin-left: 6px;
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--muted);
+            background: #fff;
+            padding: 2px 10px;
+            border-radius: 999px;
+            border: 1px solid var(--line);
+        }
+
+        .mockup-preview {
+            padding: 14px;
+            background: linear-gradient(180deg, #f8fafc, #f3f0f4);
+            border-bottom: 1px solid var(--line);
+            min-height: 112px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            justify-content: center;
+        }
+
+        .ui-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 7px 10px;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--ink);
+            box-shadow: 0 2px 5px rgba(15, 23, 42, 0.03);
+        }
+
+        .ui-pill {
+            font-size: 9.5px;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: var(--maroon-soft);
+            color: var(--maroon);
+        }
+
+        .ui-pill.ok { background: var(--green-bg); color: var(--green-ink); }
+
+        .mockup-body { padding: 14px 16px; }
+        .mockup-body h3 { font-family: var(--font-display); font-size: 14.5px; color: var(--ink); margin-bottom: 4px; }
+        .mockup-body p { font-size: 12px; color: var(--muted); line-height: 1.45; }
+
+        /* ================= STATS ================= */
+        .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
+
+        .stat-tile {
+            background: var(--surface);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            border-radius: 14px;
+            padding: 16px 14px;
+            text-align: center;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .stat-tile strong {
+            display: block;
+            font-family: var(--font-display);
+            font-size: clamp(1.4rem, 2.8vw, 1.95rem);
+            line-height: 1.1;
+            color: var(--maroon);
+            margin-bottom: 4px;
+        }
+
+        .stat-tile span { font-size: 11px; font-weight: 700; color: var(--muted); display: block; }
+
+        /* ================= QUOTE & DARK CLOSING SLIDE ================= */
+        .quote-card {
+            background: linear-gradient(135deg, #2b020c, var(--maroon));
+            color: #fff;
+            border-radius: 16px;
+            padding: 20px 24px;
+            font-size: 14.5px;
+            line-height: 1.55;
+            box-shadow: var(--shadow-lg);
+            margin-top: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        .quote-card small {
+            display: block;
+            margin-top: 8px;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #f5cfa0;
+            font-weight: 800;
+        }
+
+        .closing-slide { text-align: center; }
+
+        .closing-icon {
+            width: 74px;
+            height: 74px;
+            margin: 0 auto 20px;
+            border-radius: 22px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            color: #f5cfa0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+            box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+        }
+
+        .closing-slide h2 {
+            font-family: var(--font-display);
+            font-size: clamp(2.5rem, 6vw, 4.3rem);
+            line-height: 1.05;
+            letter-spacing: -0.04em;
+            color: #ffffff;
+            margin-bottom: 12px;
+        }
+
+        .closing-slide h2 span {
+            background: linear-gradient(135deg, #ff9eb5, #f5cfa0);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .closing-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 24px;
+        }
+
+        .slide.slide-hero .btn-primary {
+            background: linear-gradient(135deg, #ffffff, #f8e9ec);
+            color: var(--maroon-dark);
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+        }
+
+        .slide.slide-hero .btn-primary:hover {
+            background: #ffffff;
+            transform: translateY(-2px);
+        }
+
+        .slide.slide-hero .btn-ghost {
+            color: #ffffff;
+            border-color: rgba(255, 255, 255, 0.35);
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(10px);
+        }
+
+        .slide.slide-hero .btn-ghost:hover {
+            background: rgba(255, 255, 255, 0.16);
+        }
+
+        .final-team {
+            margin-top: 30px;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.72);
+        }
+
+        /* ================= COUNTER & CONTROLS ================= */
+        .deck-counter {
+            position: fixed;
+            right: 24px;
+            bottom: 22px;
+            z-index: 90;
+            display: inline-flex;
+            align-items: baseline;
+            gap: 4px;
+            padding: 7px 14px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid rgba(148, 163, 184, 0.28);
+            box-shadow: var(--shadow-sm);
+            font-family: var(--font-display);
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--muted);
+            backdrop-filter: blur(12px);
+        }
+
+        .deck-counter strong { color: var(--maroon); font-size: 14px; }
+
+        .deck-nav {
+            position: fixed;
+            left: 50%;
+            bottom: 20px;
+            transform: translateX(-50%);
+            z-index: 90;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid rgba(148, 163, 184, 0.28);
+            box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+        }
+
+        .deck-nav-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 8px 15px;
+            border-radius: 999px;
+            border: none;
+            background: transparent;
+            color: var(--maroon);
+            font-family: inherit;
+            font-size: 11.5px;
+            font-weight: 800;
+            letter-spacing: 0.02em;
+            cursor: pointer;
+            transition: background 0.2s ease, color 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        .deck-nav-btn:hover:not(:disabled) { background: var(--maroon-soft); }
+        .deck-nav-btn:focus-visible { outline: 2px solid var(--maroon); outline-offset: 2px; }
+        .deck-nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+        .deck-nav-btn.deck-nav-next {
+            background: linear-gradient(135deg, var(--maroon), #a11238);
+            color: #fff;
+            box-shadow: 0 6px 16px rgba(128, 0, 32, 0.25);
+        }
+
+        .deck-nav-btn.deck-nav-next:hover:not(:disabled) {
+            background: var(--maroon-hover);
+            transform: translateY(-1px);
+        }
+
+        .deck-nav-btn.deck-nav-next:disabled {
+            background: #cbd5e1;
+            box-shadow: none;
+            opacity: 0.7;
+        }
+
+        /* ================= NAME PROMPT (UNCHANGED) ================= */
+        body.name-modal-open { overflow: hidden; }
+
+        .name-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 200;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+
+        .name-modal[hidden] { display: none; }
+
+        .name-dialog {
+            position: relative;
+            width: 100%;
+            max-width: 460px;
+            max-height: calc(100vh - 40px);
+            overflow-y: auto;
+            padding: 28px 24px 22px;
+            border-radius: 22px;
+            border: 1px solid var(--line);
+            background: #fff;
+            box-shadow: 0 30px 80px rgba(15, 23, 42, 0.35);
+            text-align: center;
+        }
+
+        .name-dialog > .eyebrow { margin-bottom: 12px; }
+
+        .name-dialog h2 {
+            font-family: var(--font-display);
+            font-size: clamp(1.5rem, 4vw, 1.9rem);
+            line-height: 1.1;
+            letter-spacing: -0.03em;
+            color: var(--ink);
+            margin-bottom: 8px;
+        }
+
+        .name-dialog > p {
+            font-size: 13px;
+            line-height: 1.55;
+            color: var(--muted);
+            margin-bottom: 20px;
+        }
+
+        .name-modal-close {
+            position: absolute;
+            top: 14px;
+            right: 14px;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 1px solid var(--line);
+            background: #fff;
+            color: var(--muted);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+        }
+
+        .name-modal-close[hidden] { display: none; }
+        .name-modal-close:hover { background: var(--maroon-soft); border-color: var(--maroon-line); color: var(--maroon); }
+
+        .name-options { display: grid; gap: 10px; }
+
+        .name-option {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            width: 100%;
+            padding: 13px 15px;
+            border-radius: 14px;
+            border: 1.5px solid var(--line);
+            background: #fff;
+            font-family: inherit;
+            text-align: left;
+            cursor: pointer;
+            transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+        }
+
+        .name-option:hover,
+        .name-option:focus-visible {
+            border-color: var(--maroon);
+            background: var(--maroon-soft);
+            box-shadow: var(--shadow-sm);
+            transform: translateY(-1px);
+            outline: none;
+        }
+
+        .name-option-avatar {
+            width: 42px;
+            height: 42px;
+            flex-shrink: 0;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--maroon), #b13a55);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-display);
+            font-size: 14px;
+            font-weight: 800;
+            box-shadow: 0 6px 14px rgba(128, 0, 32, 0.18);
+        }
+
+        .name-option-text { display: flex; flex-direction: column; }
+        .name-option-text strong { font-family: var(--font-display); font-size: 14.5px; color: var(--ink); }
+        .name-option-text small { font-size: 11px; font-weight: 600; letter-spacing: 0.03em; color: var(--muted); }
+
+        .name-option > i {
+            margin-left: auto;
+            color: var(--maroon);
+            font-size: 12px;
+            opacity: 0.45;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        .name-option:hover > i,
+        .name-option:focus-visible > i { opacity: 1; transform: translateX(2px); }
+
+        .name-dialog .name-modal-note {
+            margin: 16px 0 0;
+            font-size: 10.5px;
+            line-height: 1.5;
+            color: var(--dim);
+        }
+
+        .name-modal-note i { color: var(--maroon); margin-right: 4px; }
+
+        /* ================= RESPONSIVE ================= */
+        @media (max-width: 1024px) {
+            .deck-rail { display: none; }
+            .grid-3, .grid-4, .stat-grid { grid-template-columns: repeat(2, 1fr); }
+            .arch-flow { grid-template-columns: 1fr; }
+            .arch-arrow { transform: rotate(90deg); padding: 4px 0; }
+        }
+
+        @media (max-width: 760px) {
+            .deck-topbar-label { display: none; }
+            .slide { padding: 72px 18px 74px; }
+            .slide-num { top: -18px; }
+            .grid-2, .grid-3, .grid-4, .er-grid { grid-template-columns: 1fr; }
+            .deck-counter { right: 12px; bottom: 12px; }
+            .deck-nav { bottom: 12px; }
+            .btn-name { padding: 9px 11px; }
+            .btn-name span { display: none; }
+            .deck-topbar { top: 8px; width: calc(100% - 20px); padding: 7px 8px 7px 13px; }
+            .deck-topbar-actions .btn-ghost { display: none; }
+            .data-table-wrap { overflow-x: auto; }
+        }
+
+        @media (max-width: 420px) {
+            .deck-nav-btn { padding: 9px 12px; }
+            .deck-nav-btn span { display: none; }
+            .name-dialog { padding: 24px 16px 18px; }
+        }
+
+        /* ================= PRINT → PDF ================= */
+        @media print {
+            .deck-progress, .deck-topbar, .deck-rail, .deck-counter, .deck-nav, .btn-name, .name-modal { display: none !important; }
+            .deck { padding-top: 0; height: auto !important; overflow: visible !important; }
+            .slide {
+                display: flex !important;
+                height: auto !important;
+                min-height: auto;
+                padding: 28px 0;
+                page-break-after: always;
+                break-after: page;
+                border: none !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .slide-inner { transform: none !important; width: auto !important; max-width: 1080px !important; }
+            .slide:last-child { page-break-after: auto; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ================= TOP PROGRESS BAR ================= -->
+    <div class="deck-progress" aria-hidden="true">
+        <div class="deck-progress-bar" id="deckProgressBar"></div>
+    </div>
+
+    <!-- ================= TOP BAR ================= -->
+    <header class="deck-topbar">
+        <div class="deck-topbar-label">IntraWorld &bull; Project Presentation</div>
+        <div class="deck-topbar-actions">
+            <button type="button" class="btn btn-name" id="changeNameBtn" title="Change name">
+                <i class="fa-solid fa-user-pen"></i> <span id="changeNameLabel">Your name</span>
+            </button>
+            <a href="index.html" class="btn btn-ghost"><i class="fa-solid fa-arrow-left"></i> Home</a>
+            <a href="register.html" class="btn btn-primary"><i class="fa-solid fa-graduation-cap"></i> Join</a>
+        </div>
+    </header>
+
+    <!-- ================= SIDE RAIL ================= -->
+    <aside class="deck-rail" id="deckRail" aria-label="Slides"></aside>
+
+    <main class="deck" id="deck">
+
+        <!-- ============ 1. TITLE SLIDE (EXECUTIVE DARK HERO) ============ -->
+        <section class="slide slide-hero is-active" id="slide-1" data-title="Title Slide">
+            <div class="slide-inner title-slide">
+                <img src="logo.png" alt="IntraWorld logo" class="title-logo">
+                <span class="eyebrow"><i class="fa-solid fa-award"></i> BCA Final Project Presentation &bull; 2026</span>
+                <h1>Intra<span>World</span></h1>
+                <p class="title-tagline">AI-Verified Campus Network</p>
+                <p class="title-sub">A closed, authentic digital ecosystem exclusively for verified college students, peers, and faculty.</p>
+                <div class="title-chips">
+                    <span data-member="saajan"><i class="fa-solid fa-user"></i> Saajan D &bull; U18GG24S0228</span>
+                    <span data-member="jamwanth"><i class="fa-solid fa-user"></i> Jamwanth C &bull; U18GG24S0064</span>
+                    <span data-member="vinil"><i class="fa-solid fa-user"></i> Mandapati Vinil &bull; U18GG24S0020</span>
+                    <span><i class="fa-solid fa-graduation-cap"></i> BCA &bull; 5th Semester</span>
+                    <span><i class="fa-solid fa-user-tie"></i> Guide: Asst Prof Chirag D</span>
+                    <span><i class="fa-solid fa-building-columns"></i> Seshadripuram First Grade College</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 2. INTRODUCTION & PROBLEM STATEMENT ============ -->
+        <section class="slide" id="slide-2" data-title="Introduction & Problem Statement">
+            <div class="slide-inner">
+                <div class="slide-num">02</div>
+                <span class="eyebrow"><i class="fa-solid fa-triangle-exclamation"></i> Introduction &amp; Problem Statement</span>
+                <h2 class="slide-title">Why Campuses Need a Verified Network</h2>
+
+                <div class="context-banner">
+                    <i class="fa-solid fa-building-columns"></i>
+                    <p><strong>Context:</strong> A dedicated campus network connects students and faculty of an institution in one trusted space for academic updates, project sharing, and peer collaboration.</p>
+                </div>
+
+                <div class="grid-2">
+                    <article class="card">
+                        <div class="card-icon"><i class="fa-solid fa-user-secret"></i></div>
+                        <h3>Fake &amp; Unverified Profiles</h3>
+                        <p>Public platforms allow anyone to impersonate students with zero institutional ID checks.</p>
+                    </article>
+                    <article class="card">
+                        <div class="card-icon"><i class="fa-solid fa-globe"></i></div>
+                        <h3>No Campus Exclusivity</h3>
+                        <p>Open networks mix college discussions with external noise, spam, and unrelated content.</p>
+                    </article>
+                    <article class="card">
+                        <div class="card-icon"><i class="fa-solid fa-scroll"></i></div>
+                        <h3>Scattered College Updates</h3>
+                        <p>Exam timetables, placements, and events are lost across informal WhatsApp groups and notice boards.</p>
+                    </article>
+                    <article class="card">
+                        <div class="card-icon"><i class="fa-solid fa-shield-virus"></i></div>
+                        <h3>Lack of Accountability &amp; Moderation</h3>
+                        <p>Colleges have no administrative control over harassment, fake notices, or AI-generated spam.</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 3. OBJECTIVES & PROPOSED SOLUTION ============ -->
+        <section class="slide" id="slide-3" data-title="Objectives & Proposed Solution">
+            <div class="slide-inner">
+                <div class="slide-num">03</div>
+                <span class="eyebrow"><i class="fa-solid fa-bullseye"></i> Objectives &amp; Proposed Solution</span>
+                <h2 class="slide-title">An Authentic, Closed Digital Campus</h2>
+                <p class="slide-lead">IntraWorld replaces anonymous social feeds with multi-layer student identity verification and campus-isolated communities.</p>
+
+                <div class="grid-2">
+                    <article class="card">
+                        <div class="card-icon"><i class="fa-solid fa-id-card-clip"></i></div>
+                        <h3>Core Goal: Verified Ecosystem</h3>
+                        <ul>
+                            <li><i class="fa-solid fa-check ok"></i> <span><strong>100% Verified Access:</strong> ID card OCR/QR scan + Email &amp; Mobile OTP.</span></li>
+                            <li><i class="fa-solid fa-check ok"></i> <span><strong>Human Gatekeeping:</strong> Admin approval required before first campus login.</span></li>
+                            <li><i class="fa-solid fa-check ok"></i> <span><strong>College Isolation:</strong> Dedicated campus feed visible only to verified peers.</span></li>
+                        </ul>
+                    </article>
+
+                    <article class="card">
+                        <div class="card-icon"><i class="fa-solid fa-award"></i></div>
+                        <h3>Key Value for Students</h3>
+                        <ul>
+                            <li><i class="fa-solid fa-check ok"></i> <span><strong>Academic Showcase:</strong> Share projects, degrees, and campus achievements.</span></li>
+                            <li><i class="fa-solid fa-check ok"></i> <span><strong>Safe Networking:</strong> Connect and chat with verified peers and seniors.</span></li>
+                            <li><i class="fa-solid fa-check ok"></i> <span><strong>AI Transparency:</strong> Built-in AI-content signals keep submissions authentic.</span></li>
+                        </ul>
+                    </article>
+                </div>
+
+                <div class="note-strip">
+                    <i class="fa-solid fa-lightbulb"></i>
+                    <span><strong>Proposed Solution:</strong> Tie every profile, post, and direct message to a real verified college identity so students collaborate safely without outside noise.</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 4. LITERATURE SURVEY / EXISTING VS PROPOSED ============ -->
+        <section class="slide" id="slide-4" data-title="Existing vs. Proposed System">
+            <div class="slide-inner">
+                <div class="slide-num">04</div>
+                <span class="eyebrow"><i class="fa-solid fa-code-compare"></i> Literature Survey &bull; Comparison</span>
+                <h2 class="slide-title">Existing Systems vs. IntraWorld</h2>
+                <p class="slide-lead">Contrasting public social networks and informal campus groups against our verified platform.</p>
+
+                <div class="data-table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Feature / Criteria</th>
+                                <th>Public Networks (LinkedIn / IG)</th>
+                                <th>Notice Boards &amp; WhatsApp</th>
+                                <th class="col-highlight">IntraWorld (Proposed)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Student Verification</strong></td>
+                                <td><span class="badge-no">None (self-declared)</span></td>
+                                <td><span class="badge-no">Manual / phone number only</span></td>
+                                <td class="col-highlight"><span class="badge-yes">OCR/QR ID + Dual OTP + Admin</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Campus Exclusivity</strong></td>
+                                <td>Open to everyone (high noise)</td>
+                                <td>Fragmented informal groups</td>
+                                <td class="col-highlight">Isolated college-locked feeds</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Role-Based Access</strong></td>
+                                <td>Single public user tier</td>
+                                <td>Basic group admin only</td>
+                                <td class="col-highlight">Guest, Verified Student &amp; Admin</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Project &amp; Profile Hub</strong></td>
+                                <td>General career focus</td>
+                                <td>No persistent profiles</td>
+                                <td class="col-highlight">Academic profile, feed &amp; direct chat</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Moderation &amp; Trust</strong></td>
+                                <td>Automated / delayed</td>
+                                <td>Unmoderated forwards</td>
+                                <td class="col-highlight">Admin console + AI-content scoring</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="note-strip">
+                    <i class="fa-solid fa-star"></i>
+                    <span><strong>Unique Advantage:</strong> Combines client-side ID OCR/QR verification, anti-cheat name matching, and institutional approval in a lightweight web app.</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 5. SYSTEM ARCHITECTURE & TECH STACK ============ -->
+        <section class="slide" id="slide-5" data-title="System Architecture & Tech Stack">
+            <div class="slide-inner">
+                <div class="slide-num">05</div>
+                <span class="eyebrow"><i class="fa-solid fa-sitemap"></i> System Architecture &amp; Tech Stack</span>
+                <h2 class="slide-title">End-to-End Platform Architecture</h2>
+                <p class="slide-lead">Browser-side verification paired with Firebase cloud services and a secure Node.js/Express API layer.</p>
+
+                <div class="arch-flow">
+                    <div class="arch-node">
+                        <div class="arch-node-icon"><i class="fa-solid fa-laptop-code"></i></div>
+                        <h3>1. Client &amp; Edge AI</h3>
+                        <p>UI pages, registration wizard, local OCR &amp; QR decoding.</p>
+                        <div class="chips">
+                            <span class="hot">HTML / CSS</span>
+                            <span class="hot">JS</span>
+                            <span>Tesseract.js</span>
+                            <span>jsQR</span>
+                        </div>
+                    </div>
+
+                    <div class="arch-arrow">
+                        <i class="fa-solid fa-arrow-right-arrow-left"></i>
+                        <span>HTTPS / SDK</span>
+                    </div>
+
+                    <div class="arch-node featured">
+                        <div class="arch-node-icon"><i class="fa-solid fa-fire"></i></div>
+                        <h3>2. Firebase Core</h3>
+                        <p>Database, file storage, hosting, auth &amp; security rules.</p>
+                        <div class="chips">
+                            <span class="hot">Firestore</span>
+                            <span class="hot">Auth</span>
+                            <span>Storage</span>
+                            <span>Hosting</span>
+                        </div>
+                    </div>
+
+                    <div class="arch-arrow">
+                        <i class="fa-solid fa-arrow-right-arrow-left"></i>
+                        <span>REST API</span>
+                    </div>
+
+                    <div class="arch-node">
+                        <div class="arch-node-icon"><i class="fa-solid fa-server"></i></div>
+                        <h3>3. API &amp; Functions</h3>
+                        <p>Server-side secret handling, OTP &amp; verification routes.</p>
+                        <div class="chips">
+                            <span class="hot">Node.js</span>
+                            <span class="hot">Express</span>
+                            <span>Cloud Functions</span>
+                            <span>dotenv</span>
+                        </div>
+                    </div>
+
+                    <div class="arch-arrow">
+                        <i class="fa-solid fa-arrow-right-arrow-left"></i>
+                        <span>API Keys</span>
+                    </div>
+
+                    <div class="arch-node">
+                        <div class="arch-node-icon"><i class="fa-solid fa-plug"></i></div>
+                        <h3>4. External Engines</h3>
+                        <p>OTP gateways, ID validation &amp; AI image detection.</p>
+                        <div class="chips">
+                            <span>Web3Forms</span>
+                            <span>2Factor SMS</span>
+                            <span>ID Analyzer</span>
+                            <span>Sightengine</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="note-strip">
+                    <i class="fa-solid fa-lock"></i>
+                    <span><strong>Privacy &amp; Security Design:</strong> ID OCR runs locally in the browser; API keys remain isolated on the Node.js/Express server &amp; Cloud Functions.</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 6. SYSTEM DESIGN (DFD & ER DIAGRAM) ============ -->
+        <section class="slide" id="slide-6" data-title="System Design (DFD & ER Diagram)">
+            <div class="slide-inner">
+                <div class="slide-num">06</div>
+                <span class="eyebrow"><i class="fa-solid fa-diagram-project"></i> System Design</span>
+                <h2 class="slide-title">Data Flow (DFD) &amp; Database Schema (ER)</h2>
+                <p class="slide-lead">How student data moves through verification and how Firestore collections relate.</p>
+
+                <div class="grid-2">
+                    <div class="diagram-panel">
+                        <h3><i class="fa-solid fa-route"></i> Data Flow Diagram (Level 0 &amp; 1)</h3>
+                        <div class="dfd-steps">
+                            <div class="dfd-step">
+                                <div class="dfd-num">1</div>
+                                <div>
+                                    <strong>Registration Input (Student &rarr; Client)</strong>
+                                    <small>Submits USN/Roll No, college, email, mobile &amp; ID photo.</small>
+                                </div>
+                            </div>
+                            <div class="dfd-step">
+                                <div class="dfd-num">2</div>
+                                <div>
+                                    <strong>Verification Engine (OCR + QR + Dual OTP)</strong>
+                                    <small>Extracts card text, cross-matches name/college, checks duplicates.</small>
+                                </div>
+                            </div>
+                            <div class="dfd-step">
+                                <div class="dfd-num">3</div>
+                                <div>
+                                    <strong>Admin Approval Gate (Admin &rarr; Firestore)</strong>
+                                    <small>Reviews <code>registrations</code> queue; approves into <code>students</code>.</small>
+                                </div>
+                            </div>
+                            <div class="dfd-step">
+                                <div class="dfd-num">4</div>
+                                <div>
+                                    <strong>Campus Activity (Verified Student &rarr; Feed/Chat)</strong>
+                                    <small>Publishes posts, uploads attachments &amp; messages verified peers.</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="diagram-panel">
+                        <h3><i class="fa-solid fa-database"></i> ER Diagram / Firestore Collections</h3>
+                        <div class="er-grid">
+                            <div class="er-entity">
+                                <div class="er-head">students <span>PK: uid</span></div>
+                                <ul class="er-fields">
+                                    <li><code>rollNumber</code> (Unique USN)</li>
+                                    <li><code>college</code>, <code>course</code>, <code>name</code></li>
+                                    <li><code>status</code> (approved)</li>
+                                </ul>
+                            </div>
+                            <div class="er-entity">
+                                <div class="er-head">registrations <span>Logs</span></div>
+                                <ul class="er-fields">
+                                    <li><code>regId</code>, <code>idCardUrl</code></li>
+                                    <li><code>ocrScore</code>, <code>otpVerified</code></li>
+                                    <li><code>reviewState</code> (pending/rej)</li>
+                                </ul>
+                            </div>
+                            <div class="er-entity">
+                                <div class="er-head">posts <span>FK: authorUid</span></div>
+                                <ul class="er-fields">
+                                    <li><code>postId</code>, <code>collegeScope</code></li>
+                                    <li><code>content</code>, <code>mediaUrl</code></li>
+                                    <li><code>likes</code>, <code>aiBadgeScore</code></li>
+                                </ul>
+                            </div>
+                            <div class="er-entity">
+                                <div class="er-head">chats &amp; connections <span>M:N</span></div>
+                                <ul class="er-fields">
+                                    <li><code>chatId/messages</code> (direct)</li>
+                                    <li><code>connection_requests</code></li>
+                                    <li><code>system_config</code> (Admin)</li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="er-rel-strip">
+                            <span>Admin 1:N Registrations</span>
+                            <span>Student 1:N Posts</span>
+                            <span>Student M:N Connections &amp; Chats</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 7. KEY MODULES & FEATURES ============ -->
+        <section class="slide" id="slide-7" data-title="Key Modules & Features">
+            <div class="slide-inner">
+                <div class="slide-num">07</div>
+                <span class="eyebrow"><i class="fa-solid fa-cubes"></i> Key Modules &amp; Features</span>
+                <h2 class="slide-title">Role-Based System Modules</h2>
+                <p class="slide-lead">Platform functionality structured into three clear, accountable modules.</p>
+
+                <div class="grid-3">
+                    <article class="card">
+                        <div class="card-icon"><i class="fa-solid fa-graduation-cap"></i></div>
+                        <h3>Student Module</h3>
+                        <p>Core academic networking &amp; collaboration.</p>
+                        <ul>
+                            <li><i class="fa-solid fa-check ok"></i> Profile creation with degree &amp; photo</li>
+                            <li><i class="fa-solid fa-check ok"></i> ID card credential upload wizard</li>
+                            <li><i class="fa-solid fa-check ok"></i> Public &amp; college-locked project feeds</li>
+                            <li><i class="fa-solid fa-check ok"></i> Peer discovery, connections &amp; chat</li>
+                        </ul>
+                    </article>
+
+                    <article class="card">
+                        <div class="card-icon"><i class="fa-solid fa-shield-halved"></i></div>
+                        <h3>Verification &amp; Security</h3>
+                        <p>Multi-layer fake-account prevention.</p>
+                        <ul>
+                            <li><i class="fa-solid fa-check ok"></i> Unique USN/Roll No, email &amp; phone check</li>
+                            <li><i class="fa-solid fa-check ok"></i> Multi-pass Tesseract.js OCR &amp; jsQR scan</li>
+                            <li><i class="fa-solid fa-check ok"></i> Levenshtein name &amp; college cross-match</li>
+                            <li><i class="fa-solid fa-check ok"></i> Dual OTP + bot honeypot + Firestore rules</li>
+                        </ul>
+                    </article>
+
+                    <article class="card">
+                        <div class="card-icon"><i class="fa-solid fa-user-shield"></i></div>
+                        <h3>Admin Module</h3>
+                        <p>Institutional control &amp; moderation.</p>
+                        <ul>
+                            <li><i class="fa-solid fa-check ok"></i> Dedicated registration approval queue</li>
+                            <li><i class="fa-solid fa-check ok"></i> One-click Approve / Reject with ID preview</li>
+                            <li><i class="fa-solid fa-check ok"></i> Content moderation &amp; AI-content signals</li>
+                            <li><i class="fa-solid fa-check ok"></i> Official campus-wide announcements</li>
+                        </ul>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 8. TESTING & RESULTS ============ -->
+        <section class="slide" id="slide-8" data-title="Testing & Results">
+            <div class="slide-inner">
+                <div class="slide-num">08</div>
+                <span class="eyebrow"><i class="fa-solid fa-vial-circle-check"></i> Testing &amp; Results</span>
+                <h2 class="slide-title">Validation &amp; Black-Box Test Cases</h2>
+
+                <div class="stat-grid">
+                    <div class="stat-tile"><strong>98.4%</strong><span>OCR Extraction Accuracy</span></div>
+                    <div class="stat-tile"><strong>30 / 30</strong><span>Black-Box Cases Passed</span></div>
+                    <div class="stat-tile"><strong>0</strong><span>Unauthorized Access Breaches</span></div>
+                    <div class="stat-tile"><strong>100%</strong><span>Responsive (360px–1440px)</span></div>
+                </div>
+
+                <div class="data-table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Test Case</th>
+                                <th>Input / Scenario</th>
+                                <th>Expected Result</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>TC-01</strong></td>
+                                <td>Duplicate Roll Number</td>
+                                <td>Register with existing USN/email</td>
+                                <td>Submission blocked with error alert</td>
+                                <td><span class="badge-pass"><i class="fa-solid fa-check"></i> Pass</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>TC-02</strong></td>
+                                <td>Invalid / Mismatched ID</td>
+                                <td>Upload unrelated or wrong-college ID</td>
+                                <td>OCR cross-match rejects upload</td>
+                                <td><span class="badge-pass"><i class="fa-solid fa-check"></i> Pass</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>TC-03</strong></td>
+                                <td>Dual OTP Verification</td>
+                                <td>Enter wrong or expired email/SMS OTP</td>
+                                <td>Verification denied until valid OTP</td>
+                                <td><span class="badge-pass"><i class="fa-solid fa-check"></i> Pass</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>TC-04</strong></td>
+                                <td>Unapproved Login Gate</td>
+                                <td>Login before admin approves account</td>
+                                <td>Campus feed access denied</td>
+                                <td><span class="badge-pass"><i class="fa-solid fa-check"></i> Pass</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>TC-05</strong></td>
+                                <td>Admin Approval &amp; Feed</td>
+                                <td>Approve student &amp; publish campus post</td>
+                                <td>Post visible only in college feed</td>
+                                <td><span class="badge-pass"><i class="fa-solid fa-check"></i> Pass</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 9. CONCLUSION & FUTURE ENHANCEMENTS ============ -->
+        <section class="slide" id="slide-9" data-title="Conclusion & Future Enhancements">
+            <div class="slide-inner">
+                <div class="slide-num">09</div>
+                <span class="eyebrow"><i class="fa-solid fa-road"></i> Conclusion &amp; Future Scope</span>
+                <h2 class="slide-title">Project Impact &amp; Road Ahead</h2>
+                <p class="slide-lead">A working foundation for verified campus networking, with clear paths to scale.</p>
+
+                <div class="grid-2">
+                    <article class="card">
+                        <div class="card-icon"><i class="fa-solid fa-circle-check"></i></div>
+                        <h3>Conclusion</h3>
+                        <ul>
+                            <li><i class="fa-solid fa-check ok"></i> Built an end-to-end verified campus network using HTML/JS, Firebase &amp; Node.js.</li>
+                            <li><i class="fa-solid fa-check ok"></i> Eliminated fake accounts via client-side OCR/QR, dual OTP &amp; admin approval.</li>
+                            <li><i class="fa-solid fa-check ok"></i> Unified college announcements, project sharing, and direct messaging in one hub.</li>
+                            <li><i class="fa-solid fa-check ok"></i> Validated with 30 black-box test cases and 98.4% OCR accuracy.</li>
+                        </ul>
+                    </article>
+
+                    <article class="card">
+                        <div class="card-icon"><i class="fa-solid fa-rocket"></i></div>
+                        <h3>Future Enhancements</h3>
+                        <ul>
+                            <li><i class="fa-solid fa-arrow-right"></i> <span><strong>Alumni Mentorship Matching:</strong> Connect verified students with graduated seniors.</span></li>
+                            <li><i class="fa-solid fa-arrow-right"></i> <span><strong>In-App Placement Portal:</strong> Verified campus internship &amp; recruitment board.</span></li>
+                            <li><i class="fa-solid fa-arrow-right"></i> <span><strong>AI Resume Builder:</strong> Auto-generate resumes from verified academic posts.</span></li>
+                            <li><i class="fa-solid fa-arrow-right"></i> <span><strong>Native Mobile App &amp; Full Auth:</strong> Android/iOS wrapper &amp; complete Firebase Auth sessions.</span></li>
+                        </ul>
+                    </article>
+                </div>
+
+                <div class="quote-card">
+                    &ldquo;IntraWorld turns a campus from a noisy crowd into a verified community &mdash; where every profile, project, and notice stands behind a real student identity.&rdquo;
+                    <small>IntraWorld &bull; BCA Final Project 2026</small>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 10. THANK YOU / Q&A (EXECUTIVE DARK HERO) ============ -->
+        <section class="slide slide-hero" id="slide-10" data-title="Thank You / Q&A">
+            <div class="slide-inner closing-slide">
+                <div class="closing-icon"><i class="fa-solid fa-comments"></i></div>
+                <span class="eyebrow"><i class="fa-solid fa-graduation-cap"></i> Viva Voce &amp; Live Demo</span>
+                <h2>Thank <span>You</span></h2>
+                <p class="slide-lead">We are happy to answer your questions and walk through the live application.</p>
+
+                <div class="closing-actions">
+                    <a href="index.html" class="btn btn-primary btn-lg"><i class="fa-solid fa-play"></i> Launch Live Demo</a>
+                    <a href="register.html" class="btn btn-ghost btn-lg"><i class="fa-solid fa-id-card"></i> Open Registration</a>
+                </div>
+
+                <div class="final-team" id="finalTeam">Saajan D &bull; Jamwanth C &bull; Mandapati Vinil &mdash; Thank you</div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ================= SLIDE CONTROLS ================= -->
+    <nav class="deck-nav" aria-label="Slide navigation">
+        <button type="button" class="deck-nav-btn" id="prevSlideBtn" aria-label="Previous slide">
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>Previous</span>
+        </button>
+        <button type="button" class="deck-nav-btn deck-nav-next" id="nextSlideBtn" aria-label="Next slide">
+            <span>Next</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+        </button>
+    </nav>
+
+    <!-- ================= COUNTER ================= -->
+    <div class="deck-counter" aria-hidden="true"><strong id="deckCurrent">01</strong> / <span id="deckTotal">10</span></div>
+
+    <!-- ================= NAME PROMPT (UNCHANGED) ================= -->
+    <div class="name-modal" id="nameModal" role="dialog" aria-modal="true" aria-labelledby="nameModalTitle" aria-describedby="nameModalDesc" hidden>
+        <div class="name-dialog">
+            <button type="button" class="name-modal-close" id="nameModalClose" aria-label="Close name prompt" hidden>
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+            <span class="eyebrow"><i class="fa-solid fa-user-pen"></i> Personalise this presentation</span>
+            <h2 id="nameModalTitle">What is your name?</h2>
+            <p id="nameModalDesc">Choose your name. Only your name will be shown on this device &mdash; other devices will be asked separately.</p>
+            <div class="name-options" id="nameOptions" role="group" aria-label="Team members"></div>
+            <p class="name-modal-note"><i class="fa-solid fa-lock"></i> Saved only on this device. Nothing is shared with other devices.</p>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+            var rail = document.getElementById('deckRail');
+            var counterCurrent = document.getElementById('deckCurrent');
+            var counterTotal = document.getElementById('deckTotal');
+            var progressBar = document.getElementById('deckProgressBar');
+            var prevBtn = document.getElementById('prevSlideBtn');
+            var nextBtn = document.getElementById('nextSlideBtn');
+
+            if (counterTotal) counterTotal.textContent = String(slides.length).padStart(2, '0');
+
+            /* ---------- Team personalisation (stored per device) ---------- */
+            var TEAM = [
+                { id: 'saajan', name: 'Saajan D', roll: 'U18GG24S0228' },
+                { id: 'jamwanth', name: 'Jamwanth C', roll: 'U18GG24S0064' },
+                { id: 'vinil', name: 'Mandapati Vinil', roll: 'U18GG24S0020' }
+            ];
+            var STORAGE_KEY = 'intraworld_overview_member';
+            var nameModal = document.getElementById('nameModal');
+            var nameOptions = document.getElementById('nameOptions');
+            var nameModalClose = document.getElementById('nameModalClose');
+            var changeNameBtn = document.getElementById('changeNameBtn');
+            var changeNameLabel = document.getElementById('changeNameLabel');
+            var finalTeam = document.getElementById('finalTeam');
+            var memberChips = Array.prototype.slice.call(document.querySelectorAll('.title-chips [data-member]'));
+            var selectedMember = null;
+            var canCloseNameModal = false;
+
+            function initialsOf(name) {
+                return name.trim().split(/\s+/).map(function (part) {
+                    return part.charAt(0);
+                }).slice(0, 2).join('').toUpperCase();
+            }
+
+            function findMember(id) {
+                for (var i = 0; i < TEAM.length; i++) {
+                    if (TEAM[i].id === id) return TEAM[i];
+                }
+                return null;
+            }
+
+            function applyMember(member) {
+                selectedMember = member;
+                memberChips.forEach(function (chip) {
+                    chip.hidden = chip.getAttribute('data-member') !== member.id;
+                });
+                if (finalTeam) finalTeam.textContent = member.name + ' \u2022 ' + member.roll + ' \u2014 Thank you';
+                if (changeNameLabel) changeNameLabel.textContent = member.name;
+                if (changeNameBtn) changeNameBtn.title = 'Presented by ' + member.name + ' \u2014 click to change';
+            }
+
+            function saveMember(member) {
+                try {
+                    localStorage.setItem(STORAGE_KEY, member.id);
+                } catch (err) {
+                    /* Storage can be blocked in private modes; the page still works for this visit. */
+                }
+            }
+
+            function readSavedMember() {
+                try {
+                    return findMember(localStorage.getItem(STORAGE_KEY));
+                } catch (err) {
+                    return null;
+                }
+            }
+
+            function openNameModal(allowClose) {
+                if (!nameModal) return;
+                canCloseNameModal = Boolean(allowClose && selectedMember);
+                if (nameModalClose) nameModalClose.hidden = !canCloseNameModal;
+                nameModal.hidden = false;
+                document.body.classList.add('name-modal-open');
+                var selector = selectedMember
+                    ? '.name-option[data-member="' + selectedMember.id + '"]'
+                    : '.name-option';
+                var focusTarget = nameOptions.querySelector(selector) || nameOptions.querySelector('.name-option');
+                if (focusTarget) focusTarget.focus();
+            }
+
+            function closeNameModal() {
+                if (!nameModal) return;
+                nameModal.hidden = true;
+                document.body.classList.remove('name-modal-open');
+                if (changeNameBtn) changeNameBtn.focus();
+            }
+
+            if (nameOptions) {
+                TEAM.forEach(function (member) {
+                    var btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'name-option';
+                    btn.setAttribute('data-member', member.id);
+
+                    var avatar = document.createElement('span');
+                    avatar.className = 'name-option-avatar';
+                    avatar.setAttribute('aria-hidden', 'true');
+                    avatar.textContent = initialsOf(member.name);
+
+                    var text = document.createElement('span');
+                    text.className = 'name-option-text';
+                    var strong = document.createElement('strong');
+                    strong.textContent = member.name;
+                    var small = document.createElement('small');
+                    small.textContent = member.roll;
+                    text.appendChild(strong);
+                    text.appendChild(small);
+
+                    var arrow = document.createElement('i');
+                    arrow.className = 'fa-solid fa-arrow-right';
+                    arrow.setAttribute('aria-hidden', 'true');
+
+                    btn.appendChild(avatar);
+                    btn.appendChild(text);
+                    btn.appendChild(arrow);
+                    btn.addEventListener('click', function () {
+                        applyMember(member);
+                        saveMember(member);
+                        closeNameModal();
+                    });
+                    nameOptions.appendChild(btn);
+                });
+            }
+
+            if (changeNameBtn) {
+                changeNameBtn.addEventListener('click', function () {
+                    openNameModal(true);
+                });
+            }
+
+            if (nameModalClose) {
+                nameModalClose.addEventListener('click', function () {
+                    if (canCloseNameModal) closeNameModal();
+                });
+            }
+
+            if (nameModal) {
+                nameModal.addEventListener('click', function (event) {
+                    if (event.target === nameModal && canCloseNameModal) closeNameModal();
+                });
+            }
+
+            var savedMember = readSavedMember();
+            if (savedMember) applyMember(savedMember);
+            openNameModal(false);
+
+            /* ---------- Build side rail ---------- */
+            var dots = slides.map(function (slide, index) {
+                var dot = document.createElement('button');
+                dot.type = 'button';
+                dot.className = 'rail-dot' + (index === 0 ? ' active' : '');
+                dot.setAttribute('aria-label', 'Go to slide ' + (index + 1) + ': ' + (slide.dataset.title || ''));
+                dot.addEventListener('click', function () {
+                    goToSlide(index);
+                });
+                if (rail) rail.appendChild(dot);
+                return dot;
+            });
+
+            /* ---------- Active slide tracking ---------- */
+            var activeIndex = 0;
+
+            function syncNav(index) {
+                if (prevBtn) prevBtn.disabled = index <= 0;
+                if (nextBtn) nextBtn.disabled = index >= slides.length - 1;
+                if (progressBar) {
+                    var pct = ((index + 1) / slides.length) * 100;
+                    progressBar.style.width = pct + '%';
+                }
+            }
+
+            function fitActiveSlide() {
+                var slide = slides[activeIndex];
+                if (!slide) return;
+                var inner = slide.querySelector('.slide-inner');
+                if (!inner) return;
+
+                slide.classList.remove('is-fitted');
+                inner.style.transform = '';
+                inner.style.width = '';
+                inner.style.maxWidth = '';
+
+                if (window.innerWidth < 900) return;
+
+                var cs = window.getComputedStyle(slide);
+                var availW = slide.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+                var availH = slide.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+                if (availW <= 0 || availH <= 0) return;
+
+                var naturalH = inner.offsetHeight;
+                if (naturalH <= availH + 1) return;
+
+                var scale = Math.min(1, availH / naturalH);
+                slide.classList.add('is-fitted');
+                inner.style.maxWidth = 'none';
+                inner.style.width = (availW / scale) + 'px';
+                var expandedH = inner.offsetHeight;
+                var finalScale = Math.min(scale, availH / expandedH);
+                inner.style.transform = 'scale(' + finalScale + ')';
+            }
+
+            function setActiveSlide(index) {
+                if (index < 0 || index >= slides.length) return;
+                activeIndex = index;
+                slides.forEach(function (slide, i) {
+                    var isActive = i === index;
+                    slide.classList.toggle('is-active', isActive);
+                    if (isActive) slide.scrollTop = 0;
+                });
+                dots.forEach(function (dot, i) {
+                    dot.classList.toggle('active', i === index);
+                    if (i === index) dot.setAttribute('aria-current', 'true');
+                    else dot.removeAttribute('aria-current');
+                });
+                if (counterCurrent) counterCurrent.textContent = String(index + 1).padStart(2, '0');
+                syncNav(index);
+                fitActiveSlide();
+            }
+
+            function goToSlide(index) {
+                if (index < 0 || index >= slides.length) return;
+                setActiveSlide(index);
+            }
+
+            var resizeTicking = false;
+            window.addEventListener('resize', function () {
+                if (resizeTicking) return;
+                resizeTicking = true;
+                window.requestAnimationFrame(function () {
+                    resizeTicking = false;
+                    fitActiveSlide();
+                });
+            });
+            window.addEventListener('load', fitActiveSlide);
+            if (document.fonts && document.fonts.ready) {
+                document.fonts.ready.then(function () { fitActiveSlide(); });
+            }
+
+            setActiveSlide(0);
+
+            if (prevBtn) {
+                prevBtn.addEventListener('click', function () {
+                    goToSlide(activeIndex - 1);
+                });
+            }
+            if (nextBtn) {
+                nextBtn.addEventListener('click', function () {
+                    goToSlide(activeIndex + 1);
+                });
+            }
+
+            /* ---------- Keyboard navigation (PPT style) ---------- */
+            document.addEventListener('keydown', function (event) {
+                if (nameModal && !nameModal.hidden) {
+                    if (event.key === 'Escape' && canCloseNameModal) closeNameModal();
+                    return;
+                }
+
+                var tag = (event.target.tagName || '').toLowerCase();
+                if (tag === 'input' || tag === 'textarea' || tag === 'select' || event.target.isContentEditable) return;
+                if (event.ctrlKey || event.altKey || event.metaKey) return;
+
+                var next = null;
+
+                if (event.key === 'ArrowDown' || event.key === 'PageDown' || event.key === 'ArrowRight') next = Math.min(activeIndex + 1, slides.length - 1);
+                else if (event.key === 'ArrowUp' || event.key === 'PageUp' || event.key === 'ArrowLeft') next = Math.max(activeIndex - 1, 0);
+                else if (event.key === 'Home') next = 0;
+                else if (event.key === 'End') next = slides.length - 1;
+                else return;
+
+                event.preventDefault();
+                goToSlide(next);
+            });
+        })();
+    </script>
+
+</body>
+</html>

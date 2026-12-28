@@ -1,0 +1,47 @@
+/* ============================================================
+   INTRAWORLD — Shared Background Theme
+   White canvas with maroon accents. Used on every page.
+   ============================================================ */
+
+:root {
+    --theta-bg-white: #ffffff;
+    --theta-maroon: #800020;
+    --theta-maroon-soft: rgba(128, 0, 32, 0.055);
+    --theta-maroon-faint: rgba(128, 0, 32, 0.032);
+}
+
+/* Base canvas: pure white with soft maroon light in the corners
+   and a fine diagonal pinstripe for depth. */
+html {
+    background-color: var(--theta-bg-white);
+}
+
+body {
+    background-color: var(--theta-bg-white) !important;
+    background-image:
+        radial-gradient(circle at 8% 4%, var(--theta-maroon-soft) 0%, transparent 38%),
+        radial-gradient(circle at 92% 96%, var(--theta-maroon-soft) 0%, transparent 38%),
+        repeating-linear-gradient(
+            135deg,
+            var(--theta-maroon-faint) 0px,
+            var(--theta-maroon-faint) 1px,
+            transparent 1px,
+            transparent 28px
+        ) !important;
+    background-repeat: no-repeat, no-repeat, repeat !important;
+    background-size: 100% 100%, 100% 100%, auto !important;
+    background-attachment: fixed, fixed, fixed !important;
+}
+
+/* Thin maroon line at the top of the page, on all screens and widths. */
+body::after {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--theta-maroon), #a3122f, var(--theta-maroon));
+    z-index: 2147483647;
+    pointer-events: none;
+}
