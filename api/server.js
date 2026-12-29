@@ -5,6 +5,8 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // Load environment variables from the usual locations (first match wins per key)
 for (const envPath of ['.env', 'IntraWorld.env', '../IntraWorld.env']) {
@@ -195,6 +197,11 @@ app.post('/api/analyze-image', async (req, res) => {
     return res.status(500).json({ success: false, message: e.message });
   }
 });
+
+// Serve the static front end from the same origin, so the browser can call the
+// OTP routes without CORS or a separate static server during local testing.
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+app.use(express.static(path.join(__dirname, '..', 'public')));
 
 // Start a local HTTP server when not running as a serverless function
 const PORT = process.env.PORT || 3000;

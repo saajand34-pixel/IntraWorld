@@ -396,6 +396,8 @@ function setupPersonalCredentialsEditor() {
     const verifyStatus = document.getElementById("credentialVerifyStatus");
 
     const API_BASE_URL = (window.INTRAWORLD_CONFIG && window.INTRAWORLD_CONFIG.apiBaseUrl) || "";
+    // Web3Forms access key (public by design). The email OTP call runs in the browser.
+    const WEB3FORMS_ACCESS_KEY = (window.INTRAWORLD_CONFIG && window.INTRAWORLD_CONFIG.web3formsAccessKey) || "";
 
     let originalValues = { email: "", mobile: "" };
     let pendingChange = null;
@@ -481,14 +483,36 @@ function setupPersonalCredentialsEditor() {
 
     async function sendEmailOtp(email, fullName) {
         const otp = String(Math.floor(100000 + Math.random() * 900000));
-        const res = await fetch(`${API_BASE_URL}/api/send-email-otp`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email, fullName: fullName || "", otp })
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.success) {
-            throw new Error(data.message || `Email OTP service unavailable (HTTP ${res.status}). Check apiBaseUrl in js/app-config.js.`);
+        if (WEB3FORMS_ACCESS_KEY) {
+            // Web3Forms delivers the message to the Gmail inbox that owns the access key.
+            const res = await fetch("https://api.web3forms.com/submit", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                body: JSON.stringify({
+                    access_key: WEB3FORMS_ACCESS_KEY,
+                    subject: `IntraWorld OTP for ${email}: ${otp}`,
+                    from_name: "IntraWorld",
+                    email,
+                    replyto: email,
+                    message: `Hello ${fullName || 'Student'},\n\nYour 6-digit IntraWorld verification code is: ${otp}\n\nAccount email: ${email}\nThis code is valid for 10 minutes. Do not share it.\n\nSaajan & Team - IntraWorld`
+                })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || data.success === false) {
+                throw new Error(data.message || "Email OTP could not be sent through Web3Forms.");
+            }
+        } else if (API_BASE_URL) {
+            const res = await fetch(`${API_BASE_URL}/api/send-email-otp`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email, fullName: fullName || "", otp })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.success) {
+                throw new Error(data.message || `Email OTP service unavailable (HTTP ${res.status}). Check apiBaseUrl in js/app-config.js.`);
+            }
+        } else {
+            throw new Error("Email OTP service is not configured.");
         }
         pendingChange.emailOtp = otp;
         pendingChange.emailOtpExpiresAt = Date.now() + 10 * 60 * 1000;

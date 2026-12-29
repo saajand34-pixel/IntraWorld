@@ -70,10 +70,20 @@ SIGHTENGINE_API_USER=
 SIGHTENGINE_API_SECRET=
 ```
 
+The API also serves the static files in `public/`, so `http://localhost:3000`
+serves the whole app and the OTP routes share the same origin while testing.
+
+Email OTP uses Web3Forms (`web3formsAccessKey` in `public/js/app-config.js`).
+The access key is public by design and the request runs in the browser, because
+the Web3Forms free plan blocks server-side calls. Web3Forms delivers the OTP
+mail only to the Gmail account that owns the access key, not to the student's
+email address. SMS OTP uses 2Factor (`TWOFACTOR_API_KEY`); keep the 2Factor key
+on the server only.
+
 The front end calls the API for SMS OTP and image analysis. Set `apiBaseUrl`
 in `public/js/app-config.js` to the deployed API origin (for example
 `https://intraworld-api.vercel.app`); leave it empty if the API is served from
-the same origin. No third-party API keys are needed in the browser.
+the same origin.
 
 Serve the front end with any static server, for example:
 
@@ -151,8 +161,9 @@ This project is still under active development:
   Approvals page. Keep ID card photos small: one Firestore document must stay
   below 1 MB.
 - Administrator sign-in tries Firebase Auth for `admin@intraworld.com`, then the
-  Firestore `users/admin@intraworld.com` profile. The first sign-in creates that
-  profile with the password you typed, so set it right away and keep it secret.
+  Firestore `users/admin@intraworld.com` profile (which must already exist with a
+  `passwordHash`). Sign-in is denied when no admin account is set up, so create
+  the admin user in Firebase Auth or add the Firestore profile yourself.
   Legacy password hashes can be supplied locally in
   `public/js/admin-access.local.js` (gitignored) while migrating; never commit
   that file. Rotate any credentials previously stored in the client bundle.

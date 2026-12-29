@@ -15,6 +15,8 @@ function escapeHtml(str) {
 // 1. API KEYS & FIREBASE INITIALIZATION
 // Base URL of the Express API (configured in js/app-config.js). Empty means same origin.
 const API_BASE_URL = (window.INTRAWORLD_CONFIG && window.INTRAWORLD_CONFIG.apiBaseUrl) || "";
+// Web3Forms access key (public by design). The email OTP call runs in the browser.
+const WEB3FORMS_ACCESS_KEY = (window.INTRAWORLD_CONFIG && window.INTRAWORLD_CONFIG.web3formsAccessKey) || "";
 
 const firebaseConfig = window.INTRAWORLD_FIREBASE_CONFIG;
 
@@ -842,6 +844,28 @@ function handleEmailInputChange() {
   }
 }
 
+// Sends the OTP email through Web3Forms from the browser. Web3Forms delivers the
+// message to the Gmail inbox that owns the access key.
+async function sendEmailOtpViaWeb3Forms(email, fullName, otp) {
+  const res = await fetch('https://api.web3forms.com/submit', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+    body: JSON.stringify({
+      access_key: WEB3FORMS_ACCESS_KEY,
+      subject: `IntraWorld OTP for ${email}: ${otp}`,
+      from_name: 'IntraWorld',
+      email,
+      replyto: email,
+      message: `Hello ${fullName || 'Student'},\n\nYour 6-digit IntraWorld verification code is: ${otp}\n\nStudent email: ${email}\nThis code is valid for 10 minutes. Do not share it.\n\nSaajan & Team - IntraWorld`
+    })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.success === false) {
+    throw new Error(data.message || 'Web3Forms rejected the request.');
+  }
+  return data;
+}
+
 // 6. GMAIL OTP DISPATCH
 async function sendGmailOtp() {
   const email = document.getElementById('gmailAddress').value.trim();
@@ -884,7 +908,14 @@ async function sendGmailOtp() {
   let delivered = false;
   let deliveryError = '';
 
-  if (API_BASE_URL) {
+  if (WEB3FORMS_ACCESS_KEY) {
+    try {
+      await sendEmailOtpViaWeb3Forms(email, fullNameEl ? fullNameEl.value.trim() : '', otp);
+      delivered = true;
+    } catch (err) {
+      deliveryError = err.message;
+    }
+  } else if (API_BASE_URL) {
     try {
       const res = await fetch(`${API_BASE_URL}/api/send-email-otp`, {
         method: 'POST',
@@ -920,8 +951,10 @@ async function sendGmailOtp() {
   document.getElementById('emailOtpBox').classList.remove('hidden');
 
   if (delivered) {
-    if (badge) badge.innerText = 'Sent to your Gmail';
-    statusEl.innerText = `6-digit OTP sent to ${email}. Check your inbox (and spam folder).`;
+    if (badge) badge.innerText = WEB3FORMS_ACCESS_KEY ? 'Sent via Web3Forms' : 'Sent to your Gmail';
+    statusEl.innerText = WEB3FORMS_ACCESS_KEY
+      ? `6-digit OTP sent to the IntraWorld Gmail inbox. Open the mail with subject "IntraWorld OTP for ${email}" and enter the code.`
+      : `6-digit OTP sent to ${email}. Check your inbox (and spam folder).`;
     statusEl.className = 'status-msg success';
     if (otpInput) otpInput.focus();
   } else {
@@ -1049,7 +1082,9 @@ async function sendSmsOtp() {
   let sessionId = '';
   let channel = '';
 
-  if (API_BASE_URL) {
+  // Try the SMS gateway on the configured API origin, or on the same origin.
+  // If the gateway fails, the code below is shown on the page (old format).
+  try {
     // Try SMS first, then a phone call, so the code reaches the number either way.
     for (const attempt of ['sms', 'call']) {
       btn.innerText = attempt === 'call' ? 'Calling your number...' : 'Sending SMS...';
@@ -1058,26 +1093,25 @@ async function sendSmsOtp() {
         : 'Dispatching SMS OTP...';
       statusEl.className = 'status-msg info';
 
-      try {
-        const res = await fetch(`${API_BASE_URL}/api/send-sms-otp`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ phone: cleanPhone, channel: attempt })
-        });
-        const data = await res.json();
-        if (res.ok && data.success && data.sessionId) {
-          sessionId = data.sessionId;
-          channel = data.channel || attempt;
-          delivered = true;
-          break;
-        }
-        deliveryError = data.message || `Could not send the ${attempt === 'call' ? 'call' : 'SMS'} OTP.`;
-      } catch (err) {
-        deliveryError = err.message;
+      const res = await fetch(`${API_BASE_URL}/api/send-sms-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: cleanPhone, channel: attempt })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success && data.sessionId) {
+        sessionId = data.sessionId;
+        channel = data.channel || attempt;
+        delivered = true;
+        break;
       }
+      deliveryError = data.message || `Could not send the ${attempt === 'call' ? 'call' : 'SMS'} OTP.`;
     }
-  } else {
-    deliveryError = 'SMS gateway is not configured for this deployment.';
+  } catch (err) {
+    deliveryError = 'SMS gateway is unreachable.';
+  }
+  if (!delivered && !deliveryError) {
+    deliveryError = 'SMS gateway did not return a session.';
   }
 
   smsOtpSentTo = cleanPhone;
@@ -1154,7 +1188,7 @@ async function verifySmsOtp() {
     return;
   }
 
-  if (smsSessionId && API_BASE_URL) {
+  if (smsSessionId) {
     try {
       const res = await fetch(`${API_BASE_URL}/api/verify-sms-otp`, {
         method: 'POST',

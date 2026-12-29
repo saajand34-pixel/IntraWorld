@@ -7,7 +7,6 @@ import {
     getDocs, 
     query, 
     where, 
-    setDoc, 
     updateDoc,
     deleteField
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
@@ -41,7 +40,7 @@ async function sha256Hex(message) {
 const ADMIN_HASHES = Array.isArray(window.INTRAWORLD_ADMIN_HASHES) ? window.INTRAWORLD_ADMIN_HASHES : [];
 const CREATOR_FALLBACK_HASHES = Array.isArray(window.INTRAWORLD_CREATOR_HASHES) ? window.INTRAWORLD_CREATOR_HASHES : [];
 
-document.addEventListener("DOMContentLoaded", () => {
+function initLoginForm() {
     const loginForm = document.getElementById("loginForm");
     const emailInput = document.getElementById("email");
     const passwordInput = document.getElementById("password");
@@ -58,19 +57,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
         alertBox.style.display = "flex";
         if (type === "error") {
-            alertBox.style.background = "rgba(185, 28, 28, 0.25)";
-            alertBox.style.border = "1px solid rgba(239, 68, 68, 0.5)";
-            alertBox.style.color = "#fca5a5";
+            alertBox.style.background = "rgba(185, 28, 28, 0.1)";
+            alertBox.style.border = "1px solid rgba(185, 28, 28, 0.4)";
+            alertBox.style.color = "#b91c1c";
             alertBox.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> <span>${escapeHtml(message)}</span>`;
         } else if (type === "success") {
-            alertBox.style.background = "rgba(34, 197, 94, 0.2)";
-            alertBox.style.border = "1px solid rgba(34, 197, 94, 0.5)";
-            alertBox.style.color = "#86efac";
+            alertBox.style.background = "rgba(34, 197, 94, 0.12)";
+            alertBox.style.border = "1px solid rgba(34, 197, 94, 0.4)";
+            alertBox.style.color = "#15803d";
             alertBox.innerHTML = `<i class="fa-solid fa-circle-check"></i> <span>${escapeHtml(message)}</span>`;
         } else {
-            alertBox.style.background = "rgba(245, 158, 11, 0.2)";
-            alertBox.style.border = "1px solid rgba(245, 158, 11, 0.5)";
-            alertBox.style.color = "#fde68a";
+            alertBox.style.background = "rgba(245, 158, 11, 0.12)";
+            alertBox.style.border = "1px solid rgba(245, 158, 11, 0.4)";
+            alertBox.style.color = "#b45309";
             alertBox.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>${escapeHtml(message)}</span>`;
         }
     }
@@ -134,30 +133,21 @@ document.addEventListener("DOMContentLoaded", () => {
                     || ADMIN_HASHES.includes(saltedHash);
 
                 // Admin profile stored in Firestore (works without a Firebase Auth admin user).
+                // An existing profile is required. A missing profile is never created here,
+                // because that would let any password open the admin portal.
+                let adminProfileExists = false;
                 if (!isPasswordValid && db) {
                     try {
                         const adminRef = doc(db, "users", email);
                         const adminSnap = await getDoc(adminRef);
                         if (adminSnap.exists()) {
+                            adminProfileExists = true;
                             const adminData = adminSnap.data() || {};
                             const storedHash = adminData.passwordHash || "";
                             const storedPlain = adminData.password ? String(adminData.password) : "";
                             isPasswordValid =
-                                (storedHash && (storedHash === saltedHash || storedHash === inputHash)) ||
+                                (storedHash !== "" && (storedHash === saltedHash || storedHash === inputHash)) ||
                                 (storedPlain !== "" && storedPlain === password);
-                        } else {
-                            // First administrator sign-in: create the admin profile with this password.
-                            await setDoc(adminRef, {
-                                email: email,
-                                fullName: "System Admin",
-                                role: "admin",
-                                passwordHash: saltedHash,
-                                accountStatus: "ADMINISTRATOR",
-                                adminApproved: true,
-                                createdAt: new Date().toISOString()
-                            });
-                            isPasswordValid = true;
-                            console.log("Admin profile created for", email);
                         }
                     } catch (fsErr) {
                         console.warn("Admin profile lookup note:", fsErr.code || fsErr.message);
@@ -165,7 +155,11 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
 
                 if (!isPasswordValid) {
-                    showAlert("Incorrect password for Administrator account.");
+                    if (!adminProfileExists && !adminAuthOk) {
+                        showAlert("Administrator sign-in failed. The admin account is not set up or the credentials are wrong.");
+                    } else {
+                        showAlert("Incorrect password for Administrator account.");
+                    }
                     resetSubmitBtn();
                     return;
                 }
@@ -427,4 +421,10 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         }
     });
-});
+}
+
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initLoginForm);
+} else {
+    initLoginForm();
+}
